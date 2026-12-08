@@ -83,7 +83,7 @@ use crate::machine::validate::ClassSchema;
 ///
 /// # Errors
 ///
-/// [`crate::Error::Config`] if a name is already claimed.
+/// [`crate::core::Error::Config`] if a name is already claimed.
 pub fn register(reg: &mut Registry) -> Result<()> {
     mch::register(reg)?;
     lpc::register(reg)?;
@@ -96,7 +96,7 @@ pub fn register(reg: &mut Registry) -> Result<()> {
 ///
 /// # Errors
 ///
-/// [`crate::Error::Config`] if a name is bound twice.
+/// [`crate::core::Error::Config`] if a name is bound twice.
 pub fn bind(b: &mut Bindings) -> Result<()> {
     mch::bind(b)?;
     lpc::bind(b)?;
@@ -120,7 +120,7 @@ pub fn schemas() -> Vec<ClassSchema> {
 /// build which can realize it always ships one that parses.
 ///
 /// It is data, not code: a user copies `machines/q35.machine` and edits it.
-pub const Q35: &str = include_str!("../../../machines/q35.machine");
+pub const Q35: &str = include_str!("../../machines/q35.machine");
 
 #[cfg(test)]
 mod tests;

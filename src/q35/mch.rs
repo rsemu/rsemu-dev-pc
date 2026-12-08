@@ -177,12 +177,12 @@
 //!
 //! [`AddressSpace::try_topology`]: crate::core::space::AddressSpace::try_topology
 
+use ::core::fmt;
+use ::core::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use alloc::boxed::Box;
 use alloc::string::{String, ToString};
 use alloc::sync::Arc;
 use alloc::vec::Vec;
-use core::fmt;
-use core::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use crate::bus::pci::{
     Bdf, CONFIG_PORT_WINDOW_LEN, ConfigPorts, ConfigSpace, PciBus, PciFunction, buses, config,

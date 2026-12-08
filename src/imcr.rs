@@ -72,11 +72,11 @@
 //! after one is discarded and a read of it answers ones, which is what an
 //! unterminated bus does.
 
+use ::core::fmt;
 use alloc::boxed::Box;
 use alloc::string::{String, ToString};
 use alloc::sync::{Arc, Weak};
 use alloc::vec::Vec;
-use core::fmt;
 
 use crate::core::device::{Device, DeviceClass, RealizeCtx, ResetKind, SinkPin};
 use crate::core::error::{BusError, Error, Result};

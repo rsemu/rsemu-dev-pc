@@ -82,10 +82,10 @@
 //! at the end of the scheduler's quantum. Nothing here reads a host clock and
 //! nothing here uses a float.
 
+use ::core::fmt;
 use alloc::boxed::Box;
 use alloc::string::{String, ToString};
 use alloc::sync::Arc;
-use core::fmt;
 
 use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
 use crate::core::error::{BusError, Error, Result};

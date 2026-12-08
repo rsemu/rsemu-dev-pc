@@ -40,7 +40,7 @@ impl Probe {
 fn bench() -> Bench {
     let hpet = Hpet::default_device();
     let ids = WireIdAllocator::new();
-    let probes: [Arc<Probe>; TIMERS] = core::array::from_fn(|_| Arc::new(Probe::default()));
+    let probes: [Arc<Probe>; TIMERS] = ::core::array::from_fn(|_| Arc::new(Probe::default()));
     for (index, probe) in probes.iter().enumerate() {
         let src = ids.alloc();
         let wire = Wire::builder()

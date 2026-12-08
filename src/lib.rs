@@ -72,6 +72,54 @@
 //! * One [`DeviceClass`](crate::core::DeviceClass) per part, `save`/`load` for
 //!   its architectural state, and a round-trip test beside it.
 
+#![cfg(feature = "dev-pc")]
+#![cfg_attr(not(feature = "std"), no_std)]
+#![cfg_attr(docsrs, feature(doc_cfg))]
+
+extern crate alloc;
+
+// Path-preserving imports (rsemu docs/split/design.md §1.1). The code here
+// moved out of the rsemu monolith and still names `crate::core::…`,
+// `crate::dev::…` and so on; these resolve those paths to the crates that
+// hold them now. Transitional: the paths can be rewritten to the direct form
+// at leisure.
+#[allow(unused_imports)]
+use rsemu_bus as bus;
+#[allow(unused_imports)]
+use rsemu_core as core;
+#[allow(unused_imports)]
+use rsemu_core::host;
+#[allow(unused_imports)]
+use rsemu_core::machine;
+#[cfg(feature = "rsemu-fw-pcbios")]
+#[allow(unused_imports)]
+use rsemu_fw_pcbios as fw;
+#[allow(unused_imports)]
+pub(crate) mod cpu {
+    #[cfg(feature = "rsemu-cpu-x86")]
+    pub(crate) use rsemu_cpu_x86 as x86;
+}
+#[allow(unused_imports)]
+pub(crate) mod dev {
+    pub(crate) use crate as pc;
+    #[cfg(feature = "dev-q35")]
+    pub(crate) use crate::q35;
+    pub(crate) use rsemu_core::dev::*;
+    pub(crate) use rsemu_core::dt::fdt;
+    #[cfg(feature = "rsemu-dev-platform")]
+    pub(crate) use rsemu_dev_platform as platform;
+    #[cfg(feature = "rsemu-dev-platform")]
+    pub(crate) use rsemu_dev_platform::*;
+    pub(crate) use rsemu_dev_storage as storage;
+    pub(crate) use rsemu_dev_storage::*;
+    #[cfg(feature = "rsemu-dev-usb")]
+    pub(crate) use rsemu_dev_usb as usb;
+}
+
+#[cfg(feature = "dev-q35")]
+#[cfg_attr(docsrs, doc(cfg(feature = "dev-q35")))]
+pub mod q35;
+
 pub mod dma;
 pub mod kbc;
 pub mod pic;
@@ -278,7 +326,7 @@ pub fn schemas() -> Vec<ClassSchema> {
 /// build which can realize it always ships one that parses.
 ///
 /// It is data, not code: a user copies `machines/pc-at.machine` and edits it.
-pub const PC_AT: &str = include_str!("../../../machines/pc-at.machine");
+pub const PC_AT: &str = include_str!("../machines/pc-at.machine");
 
 #[cfg(test)]
 mod tests;

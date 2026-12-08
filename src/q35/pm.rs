@@ -92,10 +92,10 @@
 //!
 //! No emulator source was consulted (`CLAUDE.md`, provenance).
 
+use ::core::fmt;
+use ::core::sync::atomic::{AtomicU64, Ordering};
 use alloc::sync::Arc;
 use alloc::sync::Weak;
-use core::fmt;
-use core::sync::atomic::{AtomicU64, Ordering};
 
 use crate::core::error::BusError;
 use crate::core::sched::{AccessKind, LazyHandle};

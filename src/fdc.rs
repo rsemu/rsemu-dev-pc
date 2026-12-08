@@ -88,6 +88,7 @@
 //!   motor is off still answers, because refusing would only break firmware
 //!   that forgot a bit no emulated disk needs to spin.
 
+use ::core::fmt;
 use alloc::boxed::Box;
 use alloc::collections::VecDeque;
 use alloc::format;
@@ -95,7 +96,6 @@ use alloc::string::{String, ToString};
 use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
-use core::fmt;
 
 use crate::core::device::{
     Device, DeviceClass, Export, ExportId, PropertySpec, RealizeCtx, ResetKind,
@@ -1029,7 +1029,7 @@ impl State {
         let Some((start, end)) = self.sector_range(x.c, x.h, x.r) else {
             return;
         };
-        let len = core::cmp::min(self.buf.len(), end - start);
+        let len = ::core::cmp::min(self.buf.len(), end - start);
         self.image[start..start + len].copy_from_slice(&self.buf[..len]);
         self.dirty = true;
     }
@@ -1089,7 +1089,7 @@ impl State {
     fn apply_format(&mut self) {
         let Some(x) = self.xfer else { return };
         // Taken out so the image can be written while the IDs are read.
-        let ids = core::mem::take(&mut self.buf);
+        let ids = ::core::mem::take(&mut self.buf);
         if !self.readonly {
             for id in ids.as_chunks::<4>().0 {
                 // C, H, R, N — the address the chip would write into the
@@ -1289,7 +1289,7 @@ impl Registers {
             (
                 state.irq_level(),
                 state.drq_level(),
-                core::mem::take(&mut state.retrigger),
+                ::core::mem::take(&mut state.retrigger),
             )
         };
         if retrigger && irq {
@@ -1544,10 +1544,10 @@ fn no_such_bay(name: &str) -> Error {
 /// [`HostObjects`]: crate::core::hosts::HostObjects
 /// [`bays::BAY_RANK`]: crate::dev::ata::bays::BAY_RANK
 pub mod drives {
+    use ::core::fmt;
     use alloc::string::String;
     use alloc::sync::Arc;
     use alloc::vec::Vec;
-    use core::fmt;
 
     use super::Registers;
     use crate::core::error::{Error, Result};
@@ -1597,7 +1597,10 @@ pub mod drives {
         ///
         /// The controller back, unchanged, if one is already there. The caller
         /// has the names and makes the message.
-        pub(super) fn fit(&self, regs: Arc<Registers>) -> core::result::Result<(), Arc<Registers>> {
+        pub(super) fn fit(
+            &self,
+            regs: Arc<Registers>,
+        ) -> ::core::result::Result<(), Arc<Registers>> {
             let mut held = self.fdc.lock();
             if held.is_some() {
                 return Err(regs);
@@ -1698,7 +1701,7 @@ pub mod drives {
     ///
     /// # Errors
     ///
-    /// [`crate::Error::Config`] if another kind of host object is already open
+    /// [`crate::core::Error::Config`] if another kind of host object is already open
     /// under that name.
     pub fn open(hosts: &HostObjects, name: &str) -> Result<Arc<Drive>> {
         hosts.open(KIND, name, Drive::new)

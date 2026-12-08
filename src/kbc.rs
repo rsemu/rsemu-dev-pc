@@ -68,11 +68,11 @@
 //! how `reboot` reaches the hardware on machines built decades later; it has to
 //! actually drive the pin.
 
+use ::core::fmt;
 use alloc::boxed::Box;
 use alloc::collections::VecDeque;
 use alloc::string::{String, ToString};
 use alloc::sync::Arc;
-use core::fmt;
 
 use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
 use crate::core::error::{BusError, Error, Result};
@@ -392,7 +392,7 @@ impl Keyboard {
 
     /// Handle one byte the guest wrote to the data port.
     fn write(&mut self, byte: u8) {
-        match core::mem::take(&mut self.pending) {
+        match ::core::mem::take(&mut self.pending) {
             KbPending::Leds => {
                 // Three LEDs; the top five bits are reserved and read back as
                 // whatever the keyboard felt like, so they are dropped.
@@ -729,7 +729,7 @@ impl Shared {
             let mut state = self.state.lock();
             let mut out = Outward::default();
             state.a2 = false;
-            match core::mem::take(&mut state.pending) {
+            match ::core::mem::take(&mut state.pending) {
                 Pending::Keyboard => state.kbd.write(value),
                 Pending::RamWrite(index) => state.ram[index as usize] = value,
                 Pending::OutputPort => {

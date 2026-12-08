@@ -110,10 +110,10 @@
 //! discarded by that same loop, which is what keeps a 16550 nobody is watching
 //! from filling its 64 KiB and holding `THRE` clear.
 
+use ::core::fmt;
 use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::sync::Arc;
-use core::fmt;
 
 use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
 use crate::core::error::{BusError, Result};

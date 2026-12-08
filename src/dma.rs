@@ -85,12 +85,12 @@
 //! events: it registers no scheduler event and reads no clock (`CLAUDE.md`,
 //! determinism).
 
+use ::core::fmt;
 use alloc::boxed::Box;
 use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::sync::{Arc, Weak};
 use alloc::vec::Vec;
-use core::fmt;
 
 use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind, SinkPin};
 use crate::core::error::{BusError, Error, Result};
@@ -920,8 +920,8 @@ impl Dma8237 {
         let shared = Arc::new(Shared {
             cfg,
             state: Mutex::with_rank(LockRank::DEVICE, State::default()),
-            peers: core::array::from_fn(|_| Mutex::with_rank(LockRank::LEAF, None)),
-            dack: core::array::from_fn(|_| Mutex::with_rank(LockRank::LEAF, None)),
+            peers: ::core::array::from_fn(|_| Mutex::with_rank(LockRank::LEAF, None)),
+            dack: ::core::array::from_fn(|_| Mutex::with_rank(LockRank::LEAF, None)),
             eop: Mutex::with_rank(LockRank::LEAF, None),
         });
         let regs: RegionRef = Arc::new(Region::io(

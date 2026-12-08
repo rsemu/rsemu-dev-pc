@@ -23,7 +23,7 @@ pub static AHCI_MINI: CatalogEntry = CatalogEntry {
     summary: "a minimal PCI board with an AHCI adapter and one SATA drive: RAM, a host bridge, \
               an 8259A",
     media: &["sata0"],
-    source: include_str!("../../../machines/ahci-mini.machine"),
+    source: include_str!("../machines/ahci-mini.machine"),
 };
 
 /// A minimal PCI board with an NVM Express controller on it, when this build
@@ -41,7 +41,7 @@ pub static NVME_MINI: CatalogEntry = CatalogEntry {
     name: "nvme-mini",
     summary: "a minimal PCI board with an NVM Express controller: RAM, a host bridge, an 8259A",
     media: &["nvme0"],
-    source: include_str!("../../../machines/nvme-mini.machine"),
+    source: include_str!("../machines/nvme-mini.machine"),
 };
 
 /// The PC/AT, when this build has an x86 core and the board's chips.
@@ -64,7 +64,7 @@ pub static PC_AT: CatalogEntry = CatalogEntry {
     name: "pc-at",
     summary: "IBM PC/AT-class board: x86, 8259As, 8254, MC146818, 8042, 8237s, VGA, floppy, IDE",
     media: &["bios", "vgabios", "floppy", "hd0", "hd1", "cdrom"],
-    source: include_str!("../../../machines/pc-at.machine"),
+    source: include_str!("../machines/pc-at.machine"),
 };
 
 /// The same board with **two processors**.
@@ -96,7 +96,7 @@ pub static PC_AT_SMP: CatalogEntry = CatalogEntry {
     name: "pc-at-smp",
     summary: "the PC/AT board with two processors, each reaching its own local APIC at 0xfee00000",
     media: &["bios", "vgabios", "floppy", "hd0", "hd1", "cdrom"],
-    source: include_str!("../../../machines/pc-at-smp.machine"),
+    source: include_str!("../machines/pc-at-smp.machine"),
 };
 
 /// The same lineage stripped to its interrupt path: **two** x86s with a local
@@ -125,7 +125,7 @@ pub static PC_APIC: CatalogEntry = CatalogEntry {
     name: "pc-apic",
     summary: "an SMP PC/AT interrupt path: two x86s, two local APICs, 8259As, I/O APIC, HPET",
     media: &["bios"],
-    source: include_str!("../../../machines/pc-apic.machine"),
+    source: include_str!("../machines/pc-apic.machine"),
 };
 
 /// The q35 board, when this build has an x86 core and the chipset.
@@ -147,7 +147,7 @@ pub static Q35: CatalogEntry = CatalogEntry {
     name: "q35",
     summary: "q35-class board: x86, 82Q35 MCH with ECAM, ICH9 LPC, APICs, HPET, VGA, IDE, ACPI",
     media: &["bios", "vgabios", "hd0", "hd1", "cdrom"],
-    source: include_str!("../../../machines/q35.machine"),
+    source: include_str!("../machines/q35.machine"),
 };
 
 /// The q35 chipset with a kernel in the socket instead of a firmware.
@@ -167,7 +167,7 @@ pub static Q35_LINUX: CatalogEntry = CatalogEntry {
     name: "q35-linux",
     summary: "a q35 with no firmware: ECAM, ICH9, APICs, HPET, ACPI, an NVMe disk, and a kernel",
     media: &["kernel", "initrd", "nvme0"],
-    source: include_str!("../../../machines/q35-linux.machine"),
+    source: include_str!("../machines/q35-linux.machine"),
 };
 
 /// [`Q35_LINUX`]'s board with **two processors**.
@@ -194,7 +194,7 @@ pub static Q35_LINUX_SMP: CatalogEntry = CatalogEntry {
     name: "q35-linux-smp",
     summary: "the q35-linux board with two processors, each reaching its own local APIC",
     media: &["kernel", "initrd", "nvme0"],
-    source: include_str!("../../../machines/q35-linux-smp.machine"),
+    source: include_str!("../machines/q35-linux-smp.machine"),
 };
 
 /// The q35 chipset with **two banks of NOR flash** where the ROM socket was.
@@ -233,7 +233,7 @@ pub static Q35_UEFI: CatalogEntry = CatalogEntry {
     name: "q35-uefi",
     summary: "a q35 that boots UEFI: ECAM, ICH9, APICs, HPET, NVMe, and two NOR flash banks",
     media: &["flash0", "flash1", "nvme0"],
-    source: include_str!("../../../machines/q35-uefi.machine"),
+    source: include_str!("../machines/q35-uefi.machine"),
 };
 
 /// A PC with a long-mode processor and a kernel loaded straight into it.
@@ -252,7 +252,7 @@ pub static PC64: CatalogEntry = CatalogEntry {
     name: "pc64",
     summary: "a long-mode PC with no firmware: 8259As, 8254, MC146818, 16550, and a Linux kernel",
     media: &["kernel", "initrd"],
-    source: include_str!("../../../machines/pc64.machine"),
+    source: include_str!("../machines/pc64.machine"),
 };
 
 /// The smallest board with a **screen and a mouse at once**, when this build
@@ -275,7 +275,7 @@ pub static XHCI_PCI_MINI: CatalogEntry = CatalogEntry {
     name: "xhci-pci-mini",
     summary: "a minimal PCI board with an xHCI function, a VGA and a USB mouse: RAM, a host bridge, an 8259A",
     media: &[],
-    source: include_str!("../../../machines/xhci-pci-mini.machine"),
+    source: include_str!("../machines/xhci-pci-mini.machine"),
 };
 
 /// rsemu's own BIOS, assembled for the description `file`/`text`, or the

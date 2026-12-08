@@ -1,0 +1,414 @@
+[package]
+name          = "rsemu-dev-pc"
+version       = "0.1.0"
+edition       = "2024"
+# The floor rsemu holds to (its Cargo.toml says why); CI builds on it.
+rust-version  = "1.91"
+authors       = ["Karpeles Lab Inc."]
+license       = "MIT"
+description   = "IBM PC, PC/AT and Q35 chipsets and boards for the rsemu emulator"
+repository    = "https://github.com/rsemu/rsemu-dev-pc"
+homepage      = "https://github.com/rsemu/rsemu"
+readme        = "README.md"
+keywords      = ["emulator", "emulation", "no_std"]
+categories    = ["emulators", "no-std"]
+# What ships is what a dependent compiles: `src/` and the files it
+# `include_str!`s. Tests, docs, scripts and CI stay in the repository, and so
+# do the in-tree unit-test files, which only `cfg(test)` declares.
+exclude = [
+    "/.github",
+    "/docs",
+    "/scripts",
+    "/tests",
+    "/fuzz",
+    "/benches",
+    "/CLAUDE.md",
+    "/release-plz.toml",
+    "/CHANGELOG.md",
+    "/src/**/tests.rs",
+    "/src/**/tests/",
+    "/src/**/tests_*.rs",
+    "/src/**/*tests.rs",
+    "/src/**/conformance.rs",
+    "/machines/tests",
+]
+
+[dependencies]
+rsemu-core = { version = "0.1", default-features = false }
+rsemu-bus = { version = "0.1", default-features = false }
+rsemu-cpu-x86 = { version = "0.1", default-features = false, optional = true }
+rsemu-fw-pcbios = { version = "0.1", default-features = false, optional = true }
+rsemu-dev-platform = { version = "0.1", default-features = false, optional = true }
+rsemu-dev-storage = { version = "0.1", default-features = false }
+rsemu-dev-usb = { version = "0.1", default-features = false, optional = true }
+
+[dev-dependencies]
+rsemu-cpu-x86 = { version = "0.1", features = ["test-support"] }
+
+[features]
+# `std` is a default feature, as in rsemu: `--no-default-features` is the
+# `no_std` build. A dependent names exactly the components it wants; every
+# component feature has the same name as in rsemu, and a name that belongs to
+# another rsemu crate is forwarded to it (docs/split/design.md §3).
+default = ["std", "dev-pc"]
+
+# `cpu-x86`'s `cpu-x86`, forwarded: the code here names it.
+cpu-x86 = ["rsemu-cpu-x86", "rsemu-cpu-x86/cpu-x86"]
+
+# `cpu-x86`'s `cpu-x86-lift`, forwarded: the code here names it.
+cpu-x86-lift = ["rsemu-cpu-x86", "rsemu-cpu-x86/cpu-x86-lift", "cpu-x86"]
+
+# The chips an IBM PC/AT-class board is built from (src/dev/pc): two 8259A
+# interrupt controllers, an 8254 timer, an 8042 keyboard controller with the
+# A20 gate, an MC146818 RTC and its CMOS RAM, two 8237A DMA controllers with
+# the AT's page registers, the system control ports at 0x61 and 0x92, and the
+# firmware ROM socket a user-supplied BIOS image is bound to. Written from the
+# IBM PC/AT Technical Reference, the Intel and Motorola data sheets and Ralf
+# Brown's Interrupt List; no emulator source was consulted (ROADMAP.md §1).
+# `no_std + alloc`, no dependencies.
+#
+# And the rest of the PC's own devices, which are one feature with the
+# chips above rather than a feature each -- crates.io caps a crate at 300
+# features. `dev-medium` comes with them for the floppy drive:
+#
+# The PC's APIC pair (src/dev/pc/apic and src/dev/pc/ioapic): a **local APIC**
+# per processor -- the register page, the priority registers, the local vector
+# table, the end-of-interrupt, the spurious vector, the APIC timer in one-shot
+# and periodic modes with its divide configuration, and the interrupt command
+# register with `INIT` and Start-Up -- plus an **I/O APIC**, its index/data
+# register pair and its 24-entry redirection table with edge and level
+# triggering, masking and remote IRR. The two meet on a named APIC message bus,
+# which is also how one processor's interprocessor interrupt reaches another's.
+# This is what a firmware needs before it will report more than one processor,
+# and what phase 7's ">= 2 vCPUs" gate rests on. Written from Intel SDM Volume
+# 3A chapter 10, the 82093AA I/O APIC datasheet and the MultiProcessor
+# Specification, cited by section; no emulator source was consulted
+# (ROADMAP.md §1).
+#
+# The PC's high precision event timer (src/dev/pc/hpet): the capability and
+# configuration registers, a 64-bit main counter, and three comparators with
+# one-shot and periodic modes, level and edge interrupts, and the legacy
+# replacement route. The counter's femtosecond period is a declared property and
+# an exact integer -- the device counts its own clock domain's ticks and never
+# converts one to a second (CLAUDE.md, "no floats in the time path"). Written
+# from the Intel IA-PC HPET Specification rev 1.0a, cited by section.
+#
+# The hypervisor debug console (src/dev/pc/debugcon): one byte-wide I/O port,
+# conventionally 0x402, that answers 0xe9 to a read and takes a character on
+# every write. That is the whole protocol, and it is what EDK II's
+# `PlatformDebugLibIoPort` needs before it will emit a single `DEBUG()` byte:
+# `PlatformDebugLibIoPortDetect` reads the port, compares it against
+# `BOCHS_DEBUG_PORT_MAGIC`, and on a board that answers anything else -- ones,
+# on a `read-as-ones` I/O space -- the firmware's entire log is dropped. With
+# it, a UEFI boot is narrated from the reset vector rather than from the last
+# few lines of BDS, which is the difference between an inference and a printed
+# answer when a firmware goes quiet (docs/platforms/q35-uefi.md). The log goes
+# to a named character port, so `--console debug` or a `CharPort` in a test
+# catches it. Established from EDK II (BSD-2-Clause-Patent, a permitted
+# reference), not from any emulator source.
+#
+# The PC's display side (src/dev/pc/video): a display adapter in two register
+# files, picked by the `model` property. `6845` is an MC6845-derived CRTC with
+# the attribute-plus-character text buffer at 0xb8000 -- text mode only, which
+# is what reaches a DOS prompt. `vga` is the adapter proper: the VGA's own
+# twenty-five CRT controller registers, four 64 KiB planes behind the window at
+# 0xa0000 with the graphics controller's write modes, read modes and latches,
+# the graphics modes those make (12h, 13h, the unchained 256-colour modes), and
+# a linear mode behind extension registers documented in
+# docs/devices/pc-video.md. Either way the picture comes out on the
+# `host::display` scanout seam, so a `--screenshot` and the browser demo see
+# what the guest drew. Written from the IBM VGA Technical Reference and
+# FreeVGA; no emulator source was consulted (ROADMAP.md §1).
+#
+# The PC's floppy controller (src/dev/pc/fdc): a NEC uPD765A as the AT wires
+# it, with the command phases, the result phases, seek and interrupt handling,
+# and both DMA and non-DMA data transfer, handing bytes to the 8237A above.
+# `dev-medium` because a diskette is removable: the drive publishes
+# `ExportId::REMOVABLE_MEDIA` so the monitor's `media`, `insert` and `eject`
+# reach it the same way they reach every other drive in the tree.
+dev-pc = ["rsemu-core/dev-medium", "rsemu-core/dev-pc"]
+
+# The PC/AT's IDE interface (src/dev/pc/ide.rs): one channel, which is address
+# decode and nothing else. The command block (0x1f0/0x170) and the control
+# block (0x3f6/0x376) as two separate regions, because the AT decodes them at
+# two disjoint places; master/slave selection, which is the *drive's* decision
+# and reached by broadcasting every write to both; the "device 0 answers for an
+# absent device 1" rule a driver probes with; and one INTRQ output for IRQ
+# 14/15. Needs `dev-ata-disk` to have anything to talk to, and `dev-pc` because
+# it is that board's decode.
+dev-pc-ide = ["dev-pc", "rsemu-dev-storage/dev-ata-disk", "rsemu-core/dev-medium"]
+
+# The same IDE channel behind a **PCI function in native mode**
+# (src/dev/pc/idepci.rs): base address registers 0-3 name each channel's
+# command and control blocks instead of the board's decoder fixing them at
+# 0x1f0/0x3f6, and firmware puts them wherever it likes. The class code is
+# 01h/01h with programming interface 05h -- native on both channels, switchable
+# on neither, no bus master -- per PCI Local Bus Specification Rev 2.1 Appendix
+# D, and the control block's window is four bytes with the register at offset 2
+# per the PCI IDE Controller Specification revision 1.0. There is no ATA in the
+# file: it hands `dev-pc-ide`'s own two regions to base address registers
+# instead of to a `map` statement.
+#
+# It is also **the tree's first I/O base address register**, which is the
+# interesting part: moving one moves a window in the very space the `OUT` to
+# 0xcfc that moves it is travelling through, so the order-exempt try-lock cannot
+# succeed and the retry cannot be another configuration cycle. What places the
+# window is the host bridge's scheduler drain (src/dev/pc/pmc.rs), and
+# src/bus/pci/bar.rs carries the argument. Needs `dev-pc-ide` for the channel
+# and `bus-pci` for the function. Adds no dependencies.
+dev-pc-ide-pci = ["dev-pc-ide", "rsemu-bus/bus-pci", "dev-pc-pci", "dev-pc", "rsemu-dev-storage/dev-ata-disk", "rsemu-core/dev-medium"]
+
+# The PC's PCI host bridge (src/dev/pc/pmc): an Intel 82441FX, the north bridge
+# of the 440FX PCIset, and with it the thing every current PC firmware asks a
+# chipset for before it can do anything else -- **RAM shadowing**. The PAM
+# registers at configuration offsets 0x59-0x5f switch 256 KiB of main memory
+# into and out of 0xc0000-0xfffff, sixteen kilobytes at a time, separately for
+# reads and for writes, so firmware can copy itself out of ROM into RAM and then
+# write-protect the copy. Without it a firmware that stores a variable in its
+# own f-segment reads back zero and stops. Also the 0xcf8/0xcfc configuration
+# window and the Type 00h header a firmware probes to decide there is a bridge
+# at all. Written from the Intel 82441FX datasheet (order 290549-001) §3.1.1,
+# §3.1.2 and §3.2.18, cited by section; no emulator source was consulted
+# (ROADMAP.md §1).
+#
+# And with it `pc.vga-pci`, the PCI face of a display adapter: the Type 00h
+# header whose class code `030000` is how a firmware written this century finds
+# the console, and the **expansion ROM base address register** its video BIOS
+# arrives on. That is the only route to video on a 440FX board -- the firmware
+# turns 0xc0000-0xdffff into DRAM before it looks, so a legacy option ROM socket
+# there is invisible by the time anything scans it. That card also carries the
+# **linear framebuffer** behind BAR0 when a machine file gives it a display
+# object to take one from: 16 MiB, prefetchable, decoding the display device's
+# own video memory, which is how a guest finds a framebuffer without knowing
+# anything about the board. Written from the PCI Local Bus Specification Rev
+# 2.1 §6.2.5.1, §6.2.5.2 and Appendix D. Needs `bus-pci` and `dev-pc`.
+dev-pc-pci = ["dev-pc", "rsemu-bus/bus-pci", "rsemu-core/dev-medium"]
+
+# The q35 chipset (src/dev/q35): an Intel 82Q35 (G)MCH and an ICH9 LPC bridge,
+# which is what a machine needs before a firmware or an operating system written
+# this century will recognise it as anything other than a 1996 board.
+#
+# Four things, and not one of them is a device `dev-pc` already has -- the
+# 8259As, the 8254, the MC146818, the 8042, the 8237As, the APICs and the HPET
+# are all reused from there by `machines/q35.machine`:
+#
+#   * **ECAM**, the PCI Express Enhanced Configuration Access Mechanism: a
+#     window of *memory* in which the address is the configuration address, so
+#     software reaches a function's 4 KiB of configuration space instead of the
+#     256 bytes 0xcf8/0xcfc can name. The (G)MCH's PCIEXBAR places it.
+#   * **PAM at 0x90-0x96**, the same thirteen shadow windows the 440FX has at
+#     0x59-0x5f, because a q35 firmware still copies itself into RAM.
+#   * **PCI interrupt routing**: the eight PIRQ[A-H] routers that steer a PCI
+#     function's interrupt onto an ISA line, which `bus-pci` names as the thing
+#     it cannot do "because a south bridge belongs to it and there is not one".
+#   * **ACPI**: the register block at PMBASE -- PM1 status, enable, control and
+#     the 3.579545 MHz power-management timer -- and the **tables**, RSDP,
+#     RSDT/XSDT, FADT, FACS, MADT, MCFG, HPET and a DSDT, generated from the
+#     realized machine rather than written down, the way `dev-riscv` generates
+#     its device tree.
+#
+# Written from the Intel 3 Series Express Chipset Family Datasheet (316966-002),
+# the Intel ICH9 Family Datasheet (316972-004), the ACPI Specification 6.5 and
+# the IA-PC HPET Specification, cited by section; no emulator source and no
+# firmware source was consulted (ROADMAP.md §1). `no_std + alloc`, no
+# dependencies. Needs `bus-pci` for the fabric and `dev-pc` for the parts the
+# board reuses.
+dev-q35 = ["dev-pc", "rsemu-bus/bus-pci", "rsemu-core/dev-medium"]
+
+# `fw-pcbios`'s `fw-pcbios`, forwarded: the code here names it.
+fw-pcbios = ["rsemu-fw-pcbios", "rsemu-fw-pcbios/fw-pcbios"]
+
+# The name `jit`, which `rsemu-jit` owns: a flag here, because the code
+# here checks it; `rsemu-jit` turns it on in this crate where it depends on it.
+jit = ["rsemu-cpu-x86?/jit", "rsemu-dev-platform?/jit"]
+
+# The `ahci-mini` board (machines/ahci-mini.machine plus the classes it names):
+# RAM, an 82441FX host bridge for the 0xcf8/0xcfc configuration ports, a master
+# 8259A, an AHCI adapter on the bus with its `INTx#` wired to IR5, and one ATA
+# drive in its port 0 bay. It models no product; it exists so `ahci.hba` has
+# somewhere a driver can reach it the way a driver does -- configuration cycles,
+# an ABAR the driver places itself, and a command list in the board's own RAM.
+# Deliberately has **no processor**, for the same reason `nvme-mini` has none:
+# every register is reached through an address space and a test drives those
+# directly. Adds no dependencies.
+machine-ahci-mini = ["rsemu-dev-storage/dev-ahci", "dev-pc-pci", "dev-pc", "rsemu-bus/bus-pci", "rsemu-dev-storage/dev-ata-disk", "rsemu-core/dev-medium"]
+
+# The `nvme-mini` board (machines/nvme-mini.machine plus the classes it names):
+# RAM, an 82441FX host bridge for the 0xcf8/0xcfc configuration ports, a master
+# 8259A, and an NVM Express controller on the bus, with its `INTx#` wired to
+# IR5. It models no product; it exists so `nvme.controller` has somewhere a
+# driver can reach it the way a driver does -- configuration cycles, a base
+# address register the driver places itself, and queues in the board's own RAM
+# -- without the twenty other objects a PC has. Deliberately has **no
+# processor**: every register is reached through an address space and a test
+# drives those directly, exactly as `tests/pc_at_ide.rs` drives a disk on the
+# AT. Adds no dependencies.
+machine-nvme-mini = ["rsemu-dev-storage/dev-nvme", "dev-pc-pci", "dev-pc", "rsemu-bus/bus-pci", "rsemu-core/dev-medium"]
+
+# The same lineage stripped to its interrupt path (machines/pc-apic.machine):
+# **two** x86s with a local APIC each, the two cascaded 8259As, an I/O APIC and
+# an HPET, and nothing else -- no video, no disks, no PCI, no DMA.
+# `machine-pc-at` carries all of those parts too, so this is not "the board with
+# an APIC" but the board with *only* what an APIC question involves, which is
+# what makes a failure in `tests/pc_apic.rs` name the interrupt controller
+# rather than the bus it shared.
+#
+# It is also the tree's multiprocessor board. The second processor is an
+# application processor and never executes the reset vector: its local APIC
+# parks it in wait-for-SIPI at power-up, as the MP initialization protocol does,
+# so firmware starts it with that specification's INIT/Start-Up sequence or it
+# does not run at all. The other structural difference from `pc-at` is one wire:
+# the master 8259A reaches `LINT0` directly rather than through an IMCR, so this
+# board is in virtual-wire mode from the first instruction. Adds no
+# dependencies.
+machine-pc-apic = ["cpu-x86", "dev-pc", "rsemu-core/dev-medium"]
+
+# An IBM PC/AT-class machine (machines/pc-at.machine plus the classes it
+# names). The firmware is **not** shipped: the `bios` media slot takes the
+# user's own image (`rsemu run pc-at --bios /usr/share/qemu/bios.bin`) and the
+# `vgabios` slot takes a video option ROM, exactly as `riscv-virt` takes its
+# firmware. That video BIOS has to be a **PCI** one, carrying the PCI Data
+# Structure naming the vendor and device id the machine file declares: a
+# 440FX-era firmware loads it off the card's expansion ROM BAR and checks. Adds
+# no dependencies.
+machine-pc-at = ["cpu-x86", "dev-pc", "dev-pc-pci", "dev-pc-ide", "rsemu-dev-storage/dev-ata-disk", "rsemu-dev-storage/dev-ata-atapi", "rsemu-bus/bus-pci", "rsemu-dev-storage/dev-disc", "rsemu-core/dev-medium"]
+
+# The same board with **two processors** (machines/pc-at-smp.machine): every
+# address `pc-at` has, plus a second `cpu.x86`, a second local APIC, and one
+# changed mapping -- 0xfee00000 decodes to `lapic0.window` rather than
+# `lapic0.regs`, so each processor reaches its *own* local APIC through the
+# single architectural address the MP and ACPI tables have room for. Without
+# that an application processor reads the bootstrap processor's APIC ID and
+# programs the wrong registers, which is why no two-processor AT shipped until
+# the window existed. The second processor comes up parked in wait-for-SIPI and
+# runs only when firmware sends it the MP specification's INIT/Start-Up pair.
+# Same parts as `machine-pc-at`, so it adds no dependencies.
+machine-pc-at-smp = ["machine-pc-at", "cpu-x86", "dev-pc", "dev-pc-ide", "dev-pc-pci", "rsemu-bus/bus-pci", "rsemu-dev-storage/dev-ata-atapi", "rsemu-dev-storage/dev-ata-disk", "rsemu-dev-storage/dev-disc", "rsemu-core/dev-medium"]
+
+# The pc64 board (machines/pc64.machine): a PC with a long-mode processor and no
+# firmware at all. A `bzImage` bound to the `kernel` media slot is written into
+# memory and entered at its 32-bit entry point, so the first thing that executes
+# after the reset vector is the kernel's own decompressor. Two 8259As, an 8254,
+# an MC146818 and a 16550 console, and nothing else: everything on it is
+# something a kernel's early boot touches. This is where `ROADMAP.md` phase 6b's
+# core meets a modern guest. Adds no dependencies.
+#
+# `dev-uart-ns16550` is the console. It used to be spelled `dev-riscv`, because
+# the 16550 lived under `dev/riscv/` where the `virt` board that first wanted
+# one had put it -- so this board linked a PLIC, a CLINT and virtio to get a
+# serial port. The chip has moved to `dev/uart/`; the class name never changed,
+# so `machines/pc64.machine` did not either.
+machine-pc64 = ["cpu-x86", "dev-pc", "rsemu-dev-platform", "rsemu-dev-platform/dev-uart-ns16550", "rsemu-dev-platform/dev-linuxboot", "rsemu-core/dev-medium"]
+
+# The q35 board (machines/q35.machine): the same legacy device set `pc-at` has,
+# behind an ICH9 south bridge and an 82Q35 north bridge instead of a 440FX, with
+# a memory-mapped configuration window and a generated set of ACPI tables, a
+# COM1 to say something through, and an **x86-64** processor. This is
+# `ROADMAP.md` phase 6b's board; what still stands between it and 6b's gate is
+# SMP and a distribution's worth of drivers, not the core. The `bios` slot
+# takes a user image and defaults to rsemu's own, exactly as `pc-at` does.
+# Adds no dependencies.
+machine-q35 = ["cpu-x86", "dev-q35", "rsemu-dev-platform", "rsemu-dev-platform/dev-uart-ns16550", "dev-pc", "dev-pc-pci", "dev-pc-ide", "rsemu-dev-storage/dev-ata-disk", "rsemu-dev-storage/dev-ata-atapi", "rsemu-bus/bus-pci", "rsemu-dev-storage/dev-disc", "rsemu-core/dev-medium"]
+
+# The q35-linux board (machines/q35-linux.machine): the q35 chipset with a
+# kernel in the socket instead of a firmware. `machine-q35` is a board for
+# firmware and `machine-pc64` is a board for a kernel; this is the third, and it
+# exists because they cannot be one -- `x86.linuxboot` maps its reset stub at
+# the top of the address space, which is exactly where the firmware socket is.
+#
+# So: the ICH9, the (G)MCH with ECAM, the APICs, the HPET and the generated ACPI
+# tables from `machine-q35`, `x86.linuxboot` from `machine-pc64`, and an **NVM
+# Express controller** on the PCI bus for the kernel to find a disk on. NVMe and
+# not one of the three other controllers in this tree because that is what a
+# stock distribution kernel has *built in*: a module lives on the root that has
+# not been mounted yet, and `nvme.ko` publishes `/dev/nvme0n1` with no SCSI
+# layer under it. No video, no 8042, no IDE, no floppy: each would be a second
+# thing being tested. Adds no dependencies.
+machine-q35-linux = ["cpu-x86", "dev-q35", "rsemu-dev-platform", "rsemu-dev-platform/dev-uart-ns16550", "dev-pc", "rsemu-dev-platform/dev-linuxboot", "rsemu-dev-storage/dev-nvme", "rsemu-bus/bus-pci", "rsemu-core/dev-medium"]
+
+# The same board with **two processors** (machines/q35-linux-smp.machine): the
+# five changes `machine-pc-at-smp` makes to `machine-pc-at` -- a second
+# `cpu.x86`, a second local APIC that names it, the I/O APIC moved out of its
+# id, and 0xfee00000 decoding to `lapic0.window` rather than `lapic0.regs` --
+# plus the one a q35 needs and an AT does not: `q35.acpi` is told how many
+# processors there are, because a processor is not a region and the table
+# survey cannot count them. A stock Linux kernel prints
+# `smp: Brought up 1 node, 2 CPUs` on it. Same parts as `machine-q35-linux`, so
+# it adds no dependencies.
+machine-q35-linux-smp = ["machine-q35-linux", "cpu-x86", "dev-pc", "dev-q35", "rsemu-bus/bus-pci", "rsemu-dev-platform", "rsemu-dev-platform/dev-linuxboot", "rsemu-core/dev-medium", "rsemu-dev-storage/dev-nvme", "rsemu-dev-platform/dev-uart-ns16550"]
+
+# The q35-uefi board (machines/q35-uefi.machine): the q35 chipset with the ROM
+# socket replaced by **two banks of parallel NOR flash**, so the machine boots
+# UEFI instead of a BIOS. A read-only firmware bank and a writable variable
+# store, both `flash.cfi`, both ending at the top of the address space -- which
+# is where an x86 reset vector is, and therefore the layout every split OVMF
+# build is compiled for. The same arrangement `machine-riscv-virt` already boots
+# EDK II from; what is x86-specific is the addresses and a byte-wide bus.
+#
+# No video adapter, no IDE, no 8237As and no generated ACPI tables: a UEFI
+# firmware publishes its own tables and reaches its disks through PCI, and the
+# console is the 16550 EDK II puts a terminal on -- plus, on a character port of
+# its own, the debug console at 0x402 that the firmware writes its whole
+# `DEBUG()` log to. What it gets you over `machine-q35` is `dev-flash-cfi`,
+# the debug console and `dev-nvme` -- the last because a firmware with nowhere
+# to look for an operating system is a firmware that stops at its own shell,
+# and EDK II's `NvmExpressDxe` is the storage driver that binds on a class code
+# and polls, so a namespace is reachable with nothing on the board wired for
+# it. Adds no dependency either way.
+machine-q35-uefi = ["cpu-x86", "dev-q35", "rsemu-dev-platform", "rsemu-dev-platform/dev-uart-ns16550", "dev-pc", "rsemu-dev-storage/dev-flash-cfi", "rsemu-dev-storage/dev-nvme", "rsemu-bus/bus-pci", "rsemu-core/dev-medium"]
+
+# The `xhci-pci-mini` board (machines/xhci-pci-mini.machine plus the classes it
+# names): **the first board in this tree with a screen and a mouse at once**.
+# RAM, a PCI host bridge, an 8259A, a VGA, an xHCI as a PCI function, and a HID
+# boot mouse in its root port.
+#
+# It exists because `host::input::mouse::capture` could turn a VNC PointerEvent
+# into a HID report and had nowhere to send it -- every board with a display was
+# a PC and no USB controller had a PCI attachment, so no `map` statement could
+# join them in a way a guest would find. Here a driver enumerates the fabric,
+# matches class code 0C0330h, sizes the base address register, places the
+# register block where it likes, sets Memory Space and Bus Master, and reaches
+# the mouse. `tests/xhci_pci.rs` drives it.
+#
+# **No processor**, for the reason `nvme-mini` has none: every register is
+# reached through an address space and a test drives those directly, so a core
+# would mean shipping firmware and would prove nothing more about the transport.
+machine-xhci-pci-mini = ["rsemu-dev-usb", "rsemu-dev-usb/dev-usb-xhci-pci", "rsemu-dev-usb/dev-usb-hid", "dev-pc-pci", "dev-pc", "rsemu-bus/bus-pci", "rsemu-bus/bus-usb", "rsemu-core/dev-medium", "rsemu-dev-usb/dev-usb-xhci"]
+
+# Pulls in `std`. Without it the crate is `no_std + alloc`, which CI builds on
+# every commit — the emulation core must never depend on `std` (ROADMAP.md §0).
+std = ["rsemu-bus/std", "rsemu-core/std", "rsemu-cpu-x86?/std", "rsemu-dev-platform?/std", "rsemu-dev-storage/std", "rsemu-dev-usb?/std", "rsemu-fw-pcbios?/std"]
+
+# The optional dependency on `rsemu-cpu-x86`, turned on by the features that need it.
+rsemu-cpu-x86 = ["dep:rsemu-cpu-x86"]
+
+# The optional dependency on `rsemu-dev-platform`, turned on by the features that need it.
+rsemu-dev-platform = ["dep:rsemu-dev-platform"]
+
+# The optional dependency on `rsemu-dev-usb`, turned on by the features that need it.
+rsemu-dev-usb = ["dep:rsemu-dev-usb"]
+
+# The optional dependency on `rsemu-fw-pcbios`, turned on by the features that need it.
+rsemu-fw-pcbios = ["dep:rsemu-fw-pcbios"]
+
+[lints.rust]
+# Scoped `#[allow(unsafe_code)]` only in the subsystems rsemu's CLAUDE.md lists.
+unsafe_code       = "deny"
+missing_docs      = "warn"
+unreachable_pub   = "warn"
+
+[lints.clippy]
+# Guest arithmetic wraps by definition, so the intent is spelled out at every
+# site rather than inherited from the build profile.
+arithmetic_side_effects = "allow"
+
+# See rsemu's Cargo.toml: full DWARF makes the test binaries enormous.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]

@@ -61,13 +61,13 @@
 //! * **SMI delivery.** No core here has a system management mode to enter, so
 //!   an SMI message is counted and dropped rather than pretended.
 
+use ::core::fmt;
+use ::core::mem;
 use alloc::boxed::Box;
 use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::sync::{Arc, Weak};
 use alloc::vec::Vec;
-use core::fmt;
-use core::mem;
 
 use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind, SinkPin};
 use crate::core::error::{BusError, Error, Result};
@@ -145,9 +145,9 @@ pub const WINDOW_REGION: &str = "window";
 /// machine names the same bus (`bus = "apic"`), and whichever is constructed
 /// first creates it.
 pub mod bus {
+    use ::core::fmt;
     use alloc::sync::{Arc, Weak};
     use alloc::vec::Vec;
-    use core::fmt;
 
     use crate::core::error::Result;
     use crate::core::hosts::{HostKind, HostObjects};
@@ -530,7 +530,7 @@ pub mod bus {
     ///
     /// # Errors
     ///
-    /// [`crate::Error::Config`] if another kind of host object already holds
+    /// [`crate::core::Error::Config`] if another kind of host object already holds
     /// that name.
     pub fn open(hosts: &HostObjects, name: &str) -> Result<Arc<ApicBus>> {
         hosts.open(KIND, name, ApicBus::new)
@@ -1313,7 +1313,7 @@ impl Registers {
                     // before it is read; the write updates the register with
                     // the error state accumulated since the last write" (SDM
                     // Vol 3A §10.5.3).
-                    state.esr = core::mem::take(&mut state.esr_pending);
+                    state.esr = ::core::mem::take(&mut state.esr_pending);
                 }
                 REG_ICR_HIGH => state.icr_high = value & 0xff00_0000,
                 REG_ICR_LOW => {

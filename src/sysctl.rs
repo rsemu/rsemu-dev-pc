@@ -136,11 +136,11 @@
 //! back or watches the `gate2` pin — which is the same information the 8254
 //! gets.
 
+use ::core::fmt;
 use alloc::boxed::Box;
 use alloc::string::{String, ToString};
 use alloc::sync::Arc;
 use alloc::vec::Vec;
-use core::fmt;
 
 use crate::core::device::{Device, DeviceClass, Export, ExportId, RealizeCtx, ResetKind, SinkPin};
 use crate::core::error::{BusError, Error, Result};

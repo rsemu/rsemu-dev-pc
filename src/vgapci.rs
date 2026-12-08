@@ -72,10 +72,10 @@
 //! sizing read-back, §6.2.5.2 for the expansion ROM register, Appendix D for the
 //! class codes. No emulator source was consulted (`CLAUDE.md`, provenance).
 
+use ::core::fmt;
 use alloc::boxed::Box;
 use alloc::string::{String, ToString};
 use alloc::sync::Arc;
-use core::fmt;
 
 use crate::bus::pci::{Bar, BarSpaces, Bars, Bdf, ConfigSpace, PciBus, PciFunction, buses, config};
 use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};

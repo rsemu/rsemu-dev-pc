@@ -105,10 +105,10 @@
 //! `0x3f7` split with the diskette adapter. **No emulator source was consulted**
 //! (`CLAUDE.md`, provenance).
 
+use ::core::fmt;
 use alloc::boxed::Box;
 use alloc::string::{String, ToString};
 use alloc::sync::Arc;
-use core::fmt;
 
 use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
 use crate::core::error::{BusError, Error, Result};

@@ -163,11 +163,11 @@
 //!
 //! No emulator source was consulted (`CLAUDE.md`, provenance).
 
+use ::core::fmt;
 use alloc::boxed::Box;
 use alloc::string::{String, ToString};
 use alloc::sync::{Arc, Weak};
 use alloc::vec::Vec;
-use core::fmt;
 
 use crate::bus::pci::{Bdf, ConfigSpace, INTX_LINES, IntxSink, PciBus, PciFunction, buses, config};
 use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};

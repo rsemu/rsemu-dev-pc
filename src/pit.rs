@@ -75,12 +75,12 @@
 //! drives the pin; a reset of this chip does not reach across the pin and
 //! change what the board is doing with it. (The 8254 has no RESET pin at all.)
 
+use ::core::fmt;
 use alloc::boxed::Box;
 use alloc::format;
 use alloc::string::ToString;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
-use core::fmt;
 
 use crate::core::device::{Device, DeviceClass, RealizeCtx, ResetKind, SinkPin};
 use crate::core::error::{BusError, Error, Result};

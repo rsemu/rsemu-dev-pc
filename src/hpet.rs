@@ -69,11 +69,11 @@
 //!   realize sweep and after a snapshot restore, so a machine that comes up
 //!   with the bit already set comes up with its gates already shut.
 
+use ::core::fmt;
 use alloc::boxed::Box;
 use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::sync::Arc;
-use core::fmt;
 
 use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
 use crate::core::error::{BusError, Error, Result};

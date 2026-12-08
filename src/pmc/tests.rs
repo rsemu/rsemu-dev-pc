@@ -97,7 +97,7 @@ impl Rig {
             .expect("mapped") as u8
     }
 
-    fn poke(&self, addr: u64, value: u8) -> core::result::Result<(), BusError> {
+    fn poke(&self, addr: u64, value: u8) -> ::core::result::Result<(), BusError> {
         self.mem
             .write(addr, Width::U8, u64::from(value), MemAttrs::DEFAULT)
     }
@@ -328,7 +328,7 @@ fn a_stale_retopology_is_re_applied_rather_than_lost() {
             rig.pmc
                 .regs
                 .stale
-                .load(core::sync::atomic::Ordering::Relaxed),
+                .load(::core::sync::atomic::Ordering::Relaxed),
             "and it noticed"
         );
     }
@@ -338,7 +338,7 @@ fn a_stale_retopology_is_re_applied_rather_than_lost() {
         !rig.pmc
             .regs
             .stale
-            .load(core::sync::atomic::Ordering::Relaxed),
+            .load(::core::sync::atomic::Ordering::Relaxed),
         "and put it right"
     );
     assert_eq!(rig.peek(0xf_0000), 0x00, "the DRAM is decoded now");
