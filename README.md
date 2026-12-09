@@ -1,5 +1,10 @@
 # rsemu-dev-pc
 
+[![CI](https://github.com/rsemu/rsemu-dev-pc/actions/workflows/ci.yml/badge.svg)](https://github.com/rsemu/rsemu-dev-pc/actions/workflows/ci.yml)
+[![crates.io](https://img.shields.io/crates/v/rsemu-dev-pc.svg)](https://crates.io/crates/rsemu-dev-pc)
+[![docs.rs](https://img.shields.io/docsrs/rsemu-dev-pc)](https://docs.rs/rsemu-dev-pc)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 IBM PC, PC/AT and Q35 chipsets and boards for the rsemu emulator.
 
 Part of [rsemu](https://github.com/rsemu/rsemu), a multiplatform emulator in
