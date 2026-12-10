@@ -34,16 +34,16 @@ exclude = [
 ]
 
 [dependencies]
-rsemu-core = { version = "0.1", default-features = false }
-rsemu-bus = { version = "0.1", default-features = false }
-rsemu-cpu-x86 = { version = "0.1", default-features = false, optional = true }
-rsemu-fw-pcbios = { version = "0.1", default-features = false, optional = true }
-rsemu-dev-platform = { version = "0.1", default-features = false, optional = true }
-rsemu-dev-storage = { version = "0.1", default-features = false }
-rsemu-dev-usb = { version = "0.1", default-features = false, optional = true }
+rsemu-core = { version = "0.2", default-features = false }
+rsemu-bus = { version = "0.2", default-features = false }
+rsemu-cpu-x86 = { version = "0.2", default-features = false, optional = true }
+rsemu-fw-pcbios = { version = "0.2", default-features = false, optional = true }
+rsemu-dev-platform = { version = "0.2", default-features = false, optional = true }
+rsemu-dev-storage = { version = "0.2", default-features = false }
+rsemu-dev-usb = { version = "0.2", default-features = false, optional = true }
 
 [dev-dependencies]
-rsemu-cpu-x86 = { version = "0.1", features = ["test-support"] }
+rsemu-cpu-x86 = { version = "0.2", features = ["test-support"] }
 
 [features]
 # `std` is a default feature, as in rsemu: `--no-default-features` is the
