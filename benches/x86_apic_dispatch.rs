@@ -17,9 +17,9 @@
 //! Rows are the interpreter's `step` door, then `run_budget` in quanta of
 //! 10 000 ticks (`machines/pc64.machine`'s quantum) under each engine this
 //! build has: `interp`, and with `jit` the IR engine (`jit`) and the host code
-//! generator (`jit-host`; it repeats `jit` unless rsemu-cpu-x86's `jit-x86` is
-//! on, which this crate does not forward, so name it on the command line as
-//! below, on an x86-64 Linux host). The workloads are `x86_dispatch`'s, copied: five 32-bit
+//! generator (`jit-host`; it repeats `jit` unless this crate's `jit-x86`, which
+//! forwards rsemu-cpu-x86's, is on, as in the last line below, on an x86-64
+//! Linux host). The workloads are `x86_dispatch`'s, copied: five 32-bit
 //! protected-mode loops inside the lifted subset, on
 //! `rsemu_cpu_x86::differential`'s machine, written there rather than fetched
 //! (CLAUDE.md, "Testing"). A change to them belongs in both copies.
@@ -28,7 +28,7 @@
 //! cargo bench --bench x86_apic_dispatch --features dev-pc,cpu-x86-lift,jit
 //! cargo bench --bench x86_apic_dispatch --features dev-pc,cpu-x86-lift,jit -- --insns 20000000 --reps 5
 //! cargo bench --bench x86_apic_dispatch --features dev-pc,cpu-x86-lift,jit -- --smoke
-//! cargo bench --bench x86_apic_dispatch --features dev-pc,cpu-x86-lift,jit,rsemu-cpu-x86/jit-x86
+//! cargo bench --bench x86_apic_dispatch --features dev-pc,cpu-x86-lift,jit-x86
 //! ```
 
 use std::sync::Arc;

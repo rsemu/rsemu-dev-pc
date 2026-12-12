@@ -246,6 +246,12 @@ fw-pcbios = ["rsemu-fw-pcbios", "rsemu-fw-pcbios/fw-pcbios"]
 # here checks it; `rsemu-jit` turns it on in this crate where it depends on it.
 jit = ["rsemu-cpu-x86?/jit", "rsemu-dev-platform?/jit"]
 
+# `rsemu-cpu-x86`'s `jit-x86`, forwarded: the x86-64 host code generator, so
+# the `jit-host` engine emits native code instead of repeating `jit`.
+# benches/x86_apic_dispatch.rs's `jit-host` row is what it is for, on an
+# x86-64 host.
+jit-x86 = ["jit", "rsemu-cpu-x86?/jit-x86"]
+
 # The `ahci-mini` board (machines/ahci-mini.machine plus the classes it names):
 # RAM, an 82441FX host bridge for the 0xcf8/0xcfc configuration ports, a master
 # 8259A, an AHCI adapter on the bus with its `INTx#` wired to IR5, and one ATA
