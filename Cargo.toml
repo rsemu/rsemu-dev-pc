@@ -59,6 +59,16 @@ name             = "x86_linux_boot"
 harness          = false
 required-features = ["machine-pc64", "cpu-x86-lift", "jit"]
 
+[[bench]]
+# What a wired local APIC costs an x86 core an instruction: rsemu-cpu-x86's
+# `x86_dispatch` workloads through a whole core, bare and with this crate's
+# APIC attached on `intr` as `pc64` and `q35` attach it, under each engine.
+# rsemu-cpu-x86 cannot depend on this crate, so the `--apic` option its copy
+# of the benchmark had in rsemu became this one.
+name             = "x86_apic_dispatch"
+harness          = false
+required-features = ["dev-pc", "cpu-x86-lift", "jit"]
+
 [features]
 # `std` is a default feature, as in rsemu: `--no-default-features` is the
 # `no_std` build. A dependent names exactly the components it wants; every
