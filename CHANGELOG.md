@@ -10,6 +10,20 @@ rsemu 0.0.29. For the history of this code before 0.1.0, see
 [rsemu's changelog](https://github.com/rsemu/rsemu/blob/master/CHANGELOG.md).
 
 ## [Unreleased]
+## [0.2.2](https://github.com/rsemu/rsemu-dev-pc/compare/v0.2.1...v0.2.2) - 2026-12-12
+
+### Added
+
+- forward rsemu-cpu-x86's jit-x86
+
+### Other
+
+- run the FreeDOS install-and-boot nightly here
+- carry rsemu's later path edits, and fix links that left with the split
+- move the x86 counter-resolution and wire-combinator tests from rsemu
+- move the ahci-mini, nvme-mini and xhci-pci-mini board tests from rsemu
+- restore x86_dispatch's --apic rows as x86_apic_dispatch
+- point the usage snippet at the 0.2 series
 ## [0.2.1](https://github.com/rsemu/rsemu-dev-pc/compare/v0.2.0...v0.2.1) - 2026-12-12
 
 ### Other
