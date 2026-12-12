@@ -2,7 +2,7 @@
 
 Consumed by [`machines/q35-linux.machine`](../../machines/q35-linux.machine),
 [`tests/q35_linux.rs`](../../tests/q35_linux.rs) and
-[`src/dev/q35`](../../src/dev/q35). The chipset is [`q35`](q35.md)'s and the
+[`src/dev/q35`](../../src/q35). The chipset is [`q35`](q35.md)'s and the
 entry is [`pc64`](pc64.md)'s; neither of those pages is repeated here.
 
 
@@ -17,7 +17,7 @@ entry is [`pc64`](pc64.md)'s; neither of those pages is repeated here.
 > guest time that buys the same work today. Ratios, host-instruction
 > counts, per-block figures and hashes taken over a *guest-side* window
 > are unaffected.
-> [`../techniques/execution-budgets.md`](../techniques/execution-budgets.md)
+> [`../techniques/execution-budgets.md`](https://github.com/rsemu/rsemu-core/blob/master/docs/techniques/execution-budgets.md)
 > has the mechanism and the measurement.
 
 ## Why a third board and not a flag on one of the two

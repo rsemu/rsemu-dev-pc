@@ -25,7 +25,7 @@ $ rsemu run pc-at --bios /usr/share/qemu/bios.bin  # or the user's
 $ rsemu run pc-at --bios bios.bin --media vgabios=vgabios.bin --media floppy=boot.img
 ```
 
-What changed in the first line is that [`src/fw/pcbios`](../../src/fw/pcbios) is
+What changed in the first line is that [`src/fw/pcbios`](https://github.com/rsemu/rsemu-fw-pcbios/tree/master/src/pcbios) is
 a **minimal legacy BIOS written here**, and the `bios` slot defaults to it — see
 [the section below](#the-in-house-bios). That is a default, not a replacement:
 `--bios` still wins, and every other firmware this board might run still comes
@@ -85,7 +85,7 @@ address; every one of them is written once, in that file.
 
 | Component | Class | Where | Specification |
 | --- | --- | --- | --- |
-| CPU | `cpu.x86` (80486) | — | [`../cpu/x86.md`](../cpu/x86.md) |
+| CPU | `cpu.x86` (80486) | — | [`../cpu/x86.md`](https://github.com/rsemu/rsemu-cpu-x86/blob/master/docs/cpu/x86.md) |
 | Interrupt controllers (2, cascaded) | `pc.pic` | 0x20, 0xa0, ELCR at 0x4d0/1 | Intel 8259A data sheet |
 | Timer | `pc.pit` | 0x40-0x43 | Intel 8254 data sheet |
 | Keyboard controller, A20, reset | `pc.kbc` | 0x60, 0x64 | Intel 8042 data sheet |
@@ -333,8 +333,8 @@ the interrupt ABI as documented.
 
 There is no assembler in this repository and no C toolchain, because §0 forbids
 both. Rust cannot target 16-bit x86 either. So the firmware is **emitted**:
-[`src/fw/asm16.rs`](../../src/fw/asm16.rs) is a 16-bit x86 assembler written in
-Rust, [`src/fw/pcbios/`](../../src/fw/pcbios) is a Rust program that calls it,
+[`src/fw/asm16.rs`](https://github.com/rsemu/rsemu-fw-pcbios/blob/master/src/asm16.rs) is a 16-bit x86 assembler written in
+Rust, [`src/fw/pcbios/`](https://github.com/rsemu/rsemu-fw-pcbios/tree/master/src/pcbios) is a Rust program that calls it,
 and `rsemu::fw::pcbios::image()` returns 65,536 bytes. `cargo build` is the
 whole build; the same source produces the same bytes on every host, which is
 asserted rather than assumed. The alternatives that lost — a `.code16` crate
@@ -793,7 +793,7 @@ The same drive hangs off a **Serial ATA** port unchanged, which is the other
 half of that proof: `dev/ahci` drives it through `TaskfileDevice`, hands it its
 command packet out of the command table's `ACMD` field because a serial link has
 no data register to write one through, and reads no opcode to find out that it
-is talking to a CD-ROM (`docs/buses/storage.md`, and `tests/ahci_cdrom.rs`).
+is talking to a CD-ROM (`docs/buses/storage.md`, and `rsemu-dev-storage/tests/ahci_cdrom.rs`).
 This board has no AHCI adapter on it, so what that buys the AT is the
 confidence that the command set above is the drive's and not the cable's.
 
@@ -954,7 +954,7 @@ board's bridge passes through to `pc.sysctl` — is not left sitting behind an
 enabled configuration cycle. That is the one thing about this board a
 firmware can find out by *asking* rather than by reading the machine
 description, and it is why the answer is a probe and not a
-[`Platform`](../../src/fw/pcbios/platform.rs) field.
+[`Platform`](https://github.com/rsemu/rsemu-fw-pcbios/blob/master/src/pcbios/platform.rs) field.
 
 `tests/pc_at_pci_bios.rs` is the evidence: a boot sector calls `B101h`, checks
 the `'PCI '` signature, finds the board's display adapter *twice* — once by the

@@ -2,13 +2,13 @@
 
 Consumed by [`machines/q35-uefi.machine`](../../machines/q35-uefi.machine),
 [`tests/q35_uefi.rs`](../../tests/q35_uefi.rs),
-[`src/dev/flash/cfi.rs`](../../src/dev/flash/cfi.rs) and
-[`src/dev/q35`](../../src/dev/q35). The chipset is [`q35`](q35.md)'s and is not
+[`src/dev/flash/cfi.rs`](https://github.com/rsemu/rsemu-dev-storage/blob/master/src/flash/cfi.rs) and
+[`src/dev/q35`](../../src/q35). The chipset is [`q35`](q35.md)'s and is not
 repeated here; what this page is about is the **flash**, and where a real OVMF
 gets to on top of it.
 
 rsemu already boots UEFI — on RISC-V, out of two CFI NOR banks
-([`riscv-virt.md`](riscv-virt.md), "Booting UEFI"). This is the same shape one
+([`riscv-virt.md`](https://github.com/rsemu/rsemu-dev-platform/blob/master/docs/platforms/riscv-virt.md), "Booting UEFI"). This is the same shape one
 architecture over, and the interesting part is how little of it was
 architecture-specific.
 
@@ -100,7 +100,7 @@ flash, so the firmware image is the only thing in the machine.
 
 ## A part a guest writes is a storage device
 
-`flash.cfi` now takes a [`Medium`](../../src/dev/medium.rs) bound to its media
+`flash.cfi` now takes a [`Medium`](https://github.com/rsemu/rsemu-core/blob/master/src/dev/medium.rs) bound to its media
 slot, and implements `Device::flush`. That is the difference between a variable
 that survives a run and one that survives a *reboot*:
 
@@ -781,7 +781,7 @@ own pool, after relocating a blob whose pointers were offsets; every OEM field
 is this board's; and every address *inside* the tables — `0xfec00000`, the
 override that puts ISA IRQ0 on global interrupt 2, the ECAM window the MCFG
 names — was read out of the realized machine by
-[`src/dev/q35/acpi.rs`](../../src/dev/q35/acpi.rs) rather than written down.
+[`src/dev/q35/acpi.rs`](../../src/q35/acpi.rs) rather than written down.
 2,156,716 ms of virtual time end to end, and 334 s of host time under
 `jit-host`; 2,720,192,460 of 2,795,479,885 guest instructions retired in blocks
 (97.3%).
