@@ -10,6 +10,12 @@ rsemu 0.0.29. For the history of this code before 0.1.0, see
 [rsemu's changelog](https://github.com/rsemu/rsemu/blob/master/CHANGELOG.md).
 
 ## [Unreleased]
+## [0.2.1](https://github.com/rsemu/rsemu-dev-pc/compare/v0.2.0...v0.2.1) - 2026-12-12
+
+### Other
+
+- move the `pc_apic`, `q35_chipset` fuzz targets here from rsemu
+- *(dev-pc)* move the PC, q35 and pc64 tests and the x86 boot benchmark from rsemu
 ## [0.2.0](https://github.com/rsemu/rsemu-dev-pc/compare/v0.1.0...v0.2.0) - 2026-12-11
 
 ### Other
