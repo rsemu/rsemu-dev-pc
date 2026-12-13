@@ -34,12 +34,12 @@ exclude = [
 ]
 
 [dependencies]
-rsemu-core = { version = "0.2.3", default-features = false }
-rsemu-bus = { version = "0.2", default-features = false }
+rsemu-core = { version = "0.2.3", default-features = false, optional = true }
+rsemu-bus = { version = "0.2", default-features = false, optional = true }
 rsemu-cpu-x86 = { version = "0.4", default-features = false, optional = true }
 rsemu-fw-pcbios = { version = "0.2", default-features = false, optional = true }
 rsemu-dev-platform = { version = "0.2", default-features = false, optional = true }
-rsemu-dev-storage = { version = "0.2", default-features = false }
+rsemu-dev-storage = { version = "0.2", default-features = false, optional = true }
 rsemu-dev-usb = { version = "0.2", default-features = false, optional = true }
 
 [dev-dependencies]
@@ -150,7 +150,7 @@ cpu-x86-lift = ["rsemu-cpu-x86", "rsemu-cpu-x86/cpu-x86-lift", "cpu-x86"]
 # `dev-medium` because a diskette is removable: the drive publishes
 # `ExportId::REMOVABLE_MEDIA` so the monitor's `media`, `insert` and `eject`
 # reach it the same way they reach every other drive in the tree.
-dev-pc = ["rsemu-core/dev-medium", "rsemu-core/dev-pc"]
+dev-pc = ["dep:rsemu-core", "rsemu-core/dev-medium", "rsemu-core/dev-pc"]
 
 # The PC/AT's IDE interface (src/dev/pc/ide.rs): one channel, which is address
 # decode and nothing else. The command block (0x1f0/0x170) and the control
@@ -160,7 +160,7 @@ dev-pc = ["rsemu-core/dev-medium", "rsemu-core/dev-pc"]
 # absent device 1" rule a driver probes with; and one INTRQ output for IRQ
 # 14/15. Needs `dev-ata-disk` to have anything to talk to, and `dev-pc` because
 # it is that board's decode.
-dev-pc-ide = ["dev-pc", "rsemu-dev-storage/dev-ata-disk", "rsemu-core/dev-medium"]
+dev-pc-ide = ["dev-pc", "dep:rsemu-dev-storage", "rsemu-dev-storage/dev-ata-disk", "rsemu-core/dev-medium"]
 
 # The same IDE channel behind a **PCI function in native mode**
 # (src/dev/pc/idepci.rs): base address registers 0-3 name each channel's
@@ -206,7 +206,7 @@ dev-pc-ide-pci = ["dev-pc-ide", "rsemu-bus/bus-pci", "dev-pc-pci", "dev-pc", "rs
 # own video memory, which is how a guest finds a framebuffer without knowing
 # anything about the board. Written from the PCI Local Bus Specification Rev
 # 2.1 §6.2.5.1, §6.2.5.2 and Appendix D. Needs `bus-pci` and `dev-pc`.
-dev-pc-pci = ["dev-pc", "rsemu-bus/bus-pci", "rsemu-core/dev-medium"]
+dev-pc-pci = ["dev-pc", "dep:rsemu-bus", "rsemu-bus/bus-pci", "rsemu-core/dev-medium"]
 
 # The q35 chipset (src/dev/q35): an Intel 82Q35 (G)MCH and an ICH9 LPC bridge,
 # which is what a machine needs before a firmware or an operating system written
@@ -237,7 +237,7 @@ dev-pc-pci = ["dev-pc", "rsemu-bus/bus-pci", "rsemu-core/dev-medium"]
 # firmware source was consulted (ROADMAP.md §1). `no_std + alloc`, no
 # dependencies. Needs `bus-pci` for the fabric and `dev-pc` for the parts the
 # board reuses.
-dev-q35 = ["dev-pc", "rsemu-bus/bus-pci", "rsemu-core/dev-medium"]
+dev-q35 = ["dev-pc", "dep:rsemu-bus", "rsemu-bus/bus-pci", "rsemu-core/dev-medium"]
 
 # `fw-pcbios`'s `fw-pcbios`, forwarded: the code here names it.
 fw-pcbios = ["rsemu-fw-pcbios", "rsemu-fw-pcbios/fw-pcbios"]
@@ -261,7 +261,7 @@ jit-x86 = ["jit", "rsemu-cpu-x86?/jit-x86"]
 # Deliberately has **no processor**, for the same reason `nvme-mini` has none:
 # every register is reached through an address space and a test drives those
 # directly. Adds no dependencies.
-machine-ahci-mini = ["rsemu-dev-storage/dev-ahci", "dev-pc-pci", "dev-pc", "rsemu-bus/bus-pci", "rsemu-dev-storage/dev-ata-disk", "rsemu-core/dev-medium"]
+machine-ahci-mini = ["dep:rsemu-dev-storage", "rsemu-dev-storage/dev-ahci", "dev-pc-pci", "dev-pc", "rsemu-bus/bus-pci", "rsemu-dev-storage/dev-ata-disk", "rsemu-core/dev-medium"]
 
 # The `nvme-mini` board (machines/nvme-mini.machine plus the classes it names):
 # RAM, an 82441FX host bridge for the 0xcf8/0xcfc configuration ports, a master
@@ -273,7 +273,7 @@ machine-ahci-mini = ["rsemu-dev-storage/dev-ahci", "dev-pc-pci", "dev-pc", "rsem
 # processor**: every register is reached through an address space and a test
 # drives those directly, exactly as `tests/pc_at_ide.rs` drives a disk on the
 # AT. Adds no dependencies.
-machine-nvme-mini = ["rsemu-dev-storage/dev-nvme", "dev-pc-pci", "dev-pc", "rsemu-bus/bus-pci", "rsemu-core/dev-medium"]
+machine-nvme-mini = ["dep:rsemu-dev-storage", "rsemu-dev-storage/dev-nvme", "dev-pc-pci", "dev-pc", "rsemu-bus/bus-pci", "rsemu-core/dev-medium"]
 
 # The same lineage stripped to its interrupt path (machines/pc-apic.machine):
 # **two** x86s with a local APIC each, the two cascaded 8259As, an I/O APIC and
@@ -354,7 +354,7 @@ machine-q35 = ["cpu-x86", "dev-q35", "rsemu-dev-platform", "rsemu-dev-platform/d
 # not been mounted yet, and `nvme.ko` publishes `/dev/nvme0n1` with no SCSI
 # layer under it. No video, no 8042, no IDE, no floppy: each would be a second
 # thing being tested. Adds no dependencies.
-machine-q35-linux = ["cpu-x86", "dev-q35", "rsemu-dev-platform", "rsemu-dev-platform/dev-uart-ns16550", "dev-pc", "rsemu-dev-platform/dev-linuxboot", "rsemu-dev-storage/dev-nvme", "rsemu-bus/bus-pci", "rsemu-core/dev-medium"]
+machine-q35-linux = ["cpu-x86", "dev-q35", "rsemu-dev-platform", "rsemu-dev-platform/dev-uart-ns16550", "dev-pc", "rsemu-dev-platform/dev-linuxboot", "dep:rsemu-dev-storage", "rsemu-dev-storage/dev-nvme", "rsemu-bus/bus-pci", "rsemu-core/dev-medium"]
 
 # The same board with **two processors** (machines/q35-linux-smp.machine): the
 # five changes `machine-pc-at-smp` makes to `machine-pc-at` -- a second
@@ -365,7 +365,7 @@ machine-q35-linux = ["cpu-x86", "dev-q35", "rsemu-dev-platform", "rsemu-dev-plat
 # survey cannot count them. A stock Linux kernel prints
 # `smp: Brought up 1 node, 2 CPUs` on it. Same parts as `machine-q35-linux`, so
 # it adds no dependencies.
-machine-q35-linux-smp = ["machine-q35-linux", "cpu-x86", "dev-pc", "dev-q35", "rsemu-bus/bus-pci", "rsemu-dev-platform", "rsemu-dev-platform/dev-linuxboot", "rsemu-core/dev-medium", "rsemu-dev-storage/dev-nvme", "rsemu-dev-platform/dev-uart-ns16550"]
+machine-q35-linux-smp = ["machine-q35-linux", "cpu-x86", "dev-pc", "dev-q35", "rsemu-bus/bus-pci", "rsemu-dev-platform", "rsemu-dev-platform/dev-linuxboot", "rsemu-core/dev-medium", "dep:rsemu-dev-storage", "rsemu-dev-storage/dev-nvme", "rsemu-dev-platform/dev-uart-ns16550"]
 
 # The q35-uefi board (machines/q35-uefi.machine): the q35 chipset with the ROM
 # socket replaced by **two banks of parallel NOR flash**, so the machine boots
@@ -385,7 +385,7 @@ machine-q35-linux-smp = ["machine-q35-linux", "cpu-x86", "dev-pc", "dev-q35", "r
 # and EDK II's `NvmExpressDxe` is the storage driver that binds on a class code
 # and polls, so a namespace is reachable with nothing on the board wired for
 # it. Adds no dependency either way.
-machine-q35-uefi = ["cpu-x86", "dev-q35", "rsemu-dev-platform", "rsemu-dev-platform/dev-uart-ns16550", "dev-pc", "rsemu-dev-storage/dev-flash-cfi", "rsemu-dev-storage/dev-nvme", "rsemu-bus/bus-pci", "rsemu-core/dev-medium"]
+machine-q35-uefi = ["cpu-x86", "dev-q35", "rsemu-dev-platform", "rsemu-dev-platform/dev-uart-ns16550", "dev-pc", "dep:rsemu-dev-storage", "rsemu-dev-storage/dev-flash-cfi", "rsemu-dev-storage/dev-nvme", "rsemu-bus/bus-pci", "rsemu-core/dev-medium"]
 
 # The `xhci-pci-mini` board (machines/xhci-pci-mini.machine plus the classes it
 # names): **the first board in this tree with a screen and a mouse at once**.
@@ -407,7 +407,7 @@ machine-xhci-pci-mini = ["rsemu-dev-usb", "rsemu-dev-usb/dev-usb-xhci-pci", "rse
 
 # Pulls in `std`. Without it the crate is `no_std + alloc`, which CI builds on
 # every commit — the emulation core must never depend on `std` (ROADMAP.md §0).
-std = ["rsemu-bus/std", "rsemu-core/std", "rsemu-cpu-x86?/std", "rsemu-dev-platform?/std", "rsemu-dev-storage/std", "rsemu-dev-usb?/std", "rsemu-fw-pcbios?/std"]
+std = ["rsemu-bus?/std", "rsemu-core?/std", "rsemu-cpu-x86?/std", "rsemu-dev-platform?/std", "rsemu-dev-storage?/std", "rsemu-dev-usb?/std", "rsemu-fw-pcbios?/std"]
 
 # The optional dependency on `rsemu-cpu-x86`, turned on by the features that need it.
 rsemu-cpu-x86 = ["dep:rsemu-cpu-x86"]
