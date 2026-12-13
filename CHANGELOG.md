@@ -10,6 +10,17 @@ rsemu 0.0.29. For the history of this code before 0.1.0, see
 [rsemu's changelog](https://github.com/rsemu/rsemu/blob/master/CHANGELOG.md).
 
 ## [Unreleased]
+## [0.2.6](https://github.com/rsemu/rsemu-dev-pc/compare/v0.2.5...v0.2.6) - 2026-12-13
+
+### Other
+
+- build device dependencies only for the components that need them
+- publish releases using crates.io trusted publishing
+- import device dependencies directly
+- align contributor guidance with the split repositories
+- show a runnable catalog example and the local checkout layout
+- link PC interrupt and SMP guides to their new homes
+- use published dependencies for long runs
 ## [0.2.5](https://github.com/rsemu/rsemu-dev-pc/compare/v0.2.4...v0.2.5) - 2026-12-13
 
 ### Added
