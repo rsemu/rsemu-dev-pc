@@ -25,7 +25,7 @@
 # regression suite, because `Machine::state_hash` is refused outside a
 # deterministic mode. `--threading parallel` runs them at the same instant on
 # host threads of their own, and a copy of this file with `threading parallel`
-# in it does the same with no flag; `docs/techniques/parallel-execution.md` has
+# in it does the same with no flag; `rsemu-core/docs/techniques/parallel-execution.md` has
 # what that buys, what it gives up, and the atomicity gaps it makes reachable.
 # `--accel kvm` is a different question again — there the host's silicon runs
 # both processors and neither the timing nor the atomics are ours.

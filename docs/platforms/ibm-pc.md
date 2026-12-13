@@ -29,7 +29,7 @@ expects to find.
 Boot firmware, ACPI, SMBIOS and the interfaces an OS actually probes are in
 [`../system/firmware-boot.md`](https://github.com/rsemu/rsemu-core/blob/master/docs/system/firmware-boot.md). The legacy device
 set (8259, PIT, RTC, APIC) is in
-[`../devices/interrupts-timers.md`](https://github.com/rsemu/rsemu/blob/master/docs/devices/interrupts-timers.md).
+[`rsemu-dev-stm32/docs/devices/interrupts-timers.md`](https://github.com/rsemu/rsemu-dev-stm32/blob/master/docs/devices/interrupts-timers.md).
 
 ## Implementation notes
 
