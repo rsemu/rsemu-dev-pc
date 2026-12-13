@@ -36,14 +36,14 @@ exclude = [
 [dependencies]
 rsemu-core = { version = "0.2", default-features = false }
 rsemu-bus = { version = "0.2", default-features = false }
-rsemu-cpu-x86 = { version = "0.3", default-features = false, optional = true }
+rsemu-cpu-x86 = { version = "0.4", default-features = false, optional = true }
 rsemu-fw-pcbios = { version = "0.2", default-features = false, optional = true }
 rsemu-dev-platform = { version = "0.2", default-features = false, optional = true }
 rsemu-dev-storage = { version = "0.2", default-features = false }
 rsemu-dev-usb = { version = "0.2", default-features = false, optional = true }
 
 [dev-dependencies]
-rsemu-cpu-x86 = { version = "0.3", features = ["test-support"] }
+rsemu-cpu-x86 = { version = "0.4", features = ["test-support"] }
 # The board tests write the screens they check as PNGs when an `RSEMU_*`
 # variable says where.
 rsemu-host = { version = "0.2", features = ["display-png"] }
