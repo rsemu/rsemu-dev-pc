@@ -87,20 +87,20 @@ use alloc::boxed::Box;
 use alloc::string::{String, ToString};
 use alloc::sync::Arc;
 
-use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
-use crate::core::error::{BusError, Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::sched::{AccessKind, LazyHandle};
-use crate::core::space::{
+use rsemu_core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
+use rsemu_core::error::{BusError, Error, Result};
+use rsemu_core::host::display::{PixelFormat, Scanout, Surface, SurfaceInfo};
+use rsemu_core::machine::realize::Instance;
+use rsemu_core::machine::validate::ClassSchema;
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::sched::{AccessKind, LazyHandle};
+use rsemu_core::space::{
     AccessConstraints, MemAttrs, MemOps, MemResult, RamStore, Region, RegionRef,
 };
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{AtomicU64, LockRank, Mutex, Ordering};
-use crate::core::value::{Endian, Width};
-use crate::core::wire::{Level, WireSource};
-use crate::host::display::{PixelFormat, Scanout, Surface, SurfaceInfo};
-use crate::machine::realize::Instance;
-use crate::machine::validate::ClassSchema;
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{AtomicU64, LockRank, Mutex, Ordering};
+use rsemu_core::value::{Endian, Width};
+use rsemu_core::wire::{Level, WireSource};
 
 mod scan;
 mod vga;
@@ -117,7 +117,7 @@ pub const CLASS_NAME: &str = "pc.video";
 /// walks *devices*, and this adapter's `vram` is its own store rather than a
 /// `ram` instance, so 32 KiB of guest-writable memory went missing on restore.
 ///
-/// [`Machine::save`]: crate::machine::Machine::save
+/// [`Machine::save`]: rsemu_core::machine::Machine::save
 ///
 /// v3 added the VGA model: the CRT controller's file grew to the VGA's
 /// twenty-five registers, and the latches, the extension registers and the
@@ -2630,7 +2630,7 @@ impl Instance for Video {}
 /// # Errors
 ///
 /// [`Error::Config`] if the name is claimed.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -2639,14 +2639,14 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// [`Error::Config`] if the class is bound twice.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(Video::new(props)?)))
 }
 
 /// What the validator should know about `pc.video`.
 #[must_use]
 pub fn schema() -> ClassSchema {
-    use crate::machine::validate::{PortDir, PropSchema};
+    use rsemu_core::machine::validate::{PortDir, PropSchema};
     ClassSchema::new(CLASS_NAME)
         .prop(PropSchema::new("dot-clock", ValueKind::Uint).range(0, 1_000_000_000))
         .prop(PropSchema::new("model", ValueKind::Str).values(&["6845", "vga"]))
@@ -2673,7 +2673,7 @@ pub fn schema() -> ClassSchema {
 ///
 /// The colour conversion lives here rather than in the device proper, which is
 /// the seam's rule — nothing that produces pixels names a colour
-/// ([`crate::host::display`]). It sits in this file because the chain from an
+/// ([`rsemu_core::host::display`]). It sits in this file because the chain from an
 /// attribute to RGB runs through the attribute controller's palette and the
 /// DAC, both of which are guest state; a `host::display::pc` adapter would have
 /// to reach back through the device for all of it. The palette table itself is
@@ -2683,7 +2683,7 @@ pub struct VideoScanout {
     shared: Arc<Shared>,
     /// The frequency of the device's clock domain as `(numerator,
     /// denominator)` hertz, when a host resolved it out of the machine's clock
-    /// forest ([`crate::host::display::pc::capture`]). `None` falls back to
+    /// forest ([`crate::display::capture`]). `None` falls back to
     /// the `dot-clock` property.
     rate: Option<(u64, u64)>,
 }
@@ -2699,7 +2699,7 @@ impl VideoScanout {
     ///
     /// The frame period is *ticks of this device's clock domain*, and the
     /// device cannot reach the clock forest from `&self` — the same seam
-    /// [`amiga`](crate::host::display::amiga) and [`lcd`](crate::host::display::lcd)
+    /// [`amiga`](https://github.com/rsemu/rsemu-dev-amiga/blob/master/src/amiga/display.rs) and [`lcd`](https://github.com/rsemu/rsemu-dev-display/blob/master/src/lcd/display.rs)
     /// have. With the rate, the period is exact for every mode the guest sets;
     /// without it, it is computed from the `dot-clock` property, which is the
     /// same number a board writes into both places.

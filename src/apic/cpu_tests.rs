@@ -15,20 +15,20 @@
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use crate::core::device::{Deferred, Device, RealizeCtx};
-use crate::core::space::{MemAttrs, RequesterId};
-use crate::core::sync::{AtomicU64, Ordering};
-use crate::core::wire::{LocalController, Notice, Startup};
-use crate::cpu::x86::prot::sys_type;
-use crate::cpu::x86::testkit::{Pc, at, gate, pc386};
-use crate::cpu::x86::{Config, Regs, Variant, X86, flags};
+use rsemu_core::device::{Deferred, Device, RealizeCtx};
+use rsemu_core::space::{MemAttrs, RequesterId};
+use rsemu_core::sync::{AtomicU64, Ordering};
+use rsemu_core::wire::{LocalController, Notice, Startup};
+use rsemu_cpu_x86::prot::sys_type;
+use rsemu_cpu_x86::testkit::{Pc, at, gate, pc386};
+use rsemu_cpu_x86::{Config, Regs, Variant, X86, flags};
 
 /// `inc eax ; inc ebx ; jmp` back to the first: a loop that only counts.
 const SPIN: [u8; 4] = [0x40, 0x43, 0xeb, 0xfc];
-use crate::core::value::Width;
-use crate::core::wire::{Level, Wire, WireId, WireIdAllocator, WireSink, WireSource};
-use crate::cpu::x86::Engine;
-use crate::dev::pc::apic::{ApicBus, LocalApic};
+use crate::apic::{ApicBus, LocalApic};
+use rsemu_core::value::Width;
+use rsemu_core::wire::{Level, Wire, WireId, WireIdAllocator, WireSink, WireSource};
+use rsemu_cpu_x86::Engine;
 
 /// Where the processor's own APIC is mapped, above the harness's RAM.
 const APIC_AT: u64 = 0x0080_0000;
@@ -129,7 +129,7 @@ impl Rig {
         let apic = LocalApic::with_bus(0, true, Arc::clone(&bus));
         let other = LocalApic::with_bus(1, false, Arc::clone(&bus));
         let mut deferred = Deferred::new();
-        let hosts = crate::core::HostObjects::new();
+        let hosts = rsemu_core::HostObjects::new();
         for part in [&apic, &other] {
             let mut ctx = RealizeCtx::new("/lapic", RequesterId::ANONYMOUS, &mut deferred, &hosts);
             part.realize(&mut ctx).expect("joins the bus");

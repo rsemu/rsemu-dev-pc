@@ -164,16 +164,16 @@ use alloc::string::{String, ToString};
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use crate::bus::pci::{PciBus, buses};
-use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
-use crate::core::error::BusError;
-use crate::core::props::{Props, ValueKind};
-use crate::core::space::{AddressSpace, MemAttrs, MemOps, MemResult, Region, RegionRef};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{LockRank, Mutex};
-use crate::core::{Error, Result};
-use crate::machine::realize::{BindCtx, Instance};
-use crate::machine::validate::{ClassSchema, PropSchema};
+use rsemu_bus::pci::{PciBus, buses};
+use rsemu_core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
+use rsemu_core::error::BusError;
+use rsemu_core::machine::realize::{BindCtx, Instance};
+use rsemu_core::machine::validate::{ClassSchema, PropSchema};
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::space::{AddressSpace, MemAttrs, MemOps, MemResult, Region, RegionRef};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{LockRank, Mutex};
+use rsemu_core::{Error, Result};
 
 use super::acpi::{self, MachineFacts, TableConfig};
 
@@ -990,7 +990,7 @@ impl Instance for FwCfg {
 /// # Errors
 ///
 /// [`Error::Config`] if the name is claimed.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -999,7 +999,7 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// [`Error::Config`] if the class is bound twice.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(FwCfg::new(props)?)))
 }
 

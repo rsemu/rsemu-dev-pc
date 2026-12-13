@@ -1,6 +1,6 @@
 use super::*;
-use crate::core::state::{MachineShape, Migrations, StateReader, StateWriter};
-use crate::core::wire::{Wire, WireIdAllocator};
+use rsemu_core::state::{MachineShape, Migrations, StateReader, StateWriter};
+use rsemu_core::wire::{Wire, WireIdAllocator};
 
 /// The counter-latch command for `counter`.
 const fn latch(counter: u8) -> u8 {

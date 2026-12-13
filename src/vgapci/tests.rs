@@ -6,12 +6,12 @@ use super::*;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use crate::bus::pci::{CONFIG_PORT_WINDOW_LEN, ConfigPorts};
-use crate::core::device::{Deferred, ResetKind};
-use crate::core::hosts::HostObjects;
-use crate::core::space::{RequesterId, UnassignedPolicy};
-use crate::core::state::{MachineShape, Migrations, StateReader, StateWriter};
-use crate::core::value::Width;
+use rsemu_bus::pci::{CONFIG_PORT_WINDOW_LEN, ConfigPorts};
+use rsemu_core::device::{Deferred, ResetKind};
+use rsemu_core::hosts::HostObjects;
+use rsemu_core::space::{RequesterId, UnassignedPolicy};
+use rsemu_core::state::{MachineShape, Migrations, StateReader, StateWriter};
+use rsemu_core::value::Width;
 
 /// Where the card sits in these tests.
 const AT: Bdf = Bdf {
@@ -58,7 +58,7 @@ impl Rig {
                 Region::io(
                     "config",
                     CONFIG_PORT_WINDOW_LEN,
-                    Arc::clone(&ports) as Arc<dyn crate::core::space::MemOps>,
+                    Arc::clone(&ports) as Arc<dyn rsemu_core::space::MemOps>,
                 ),
                 0xcf8,
             )
@@ -301,16 +301,16 @@ fn the_state_round_trips_byte_for_byte() {
 #[test]
 fn the_class_constructs_from_properties() {
     let mut props = Props::new();
-    props.insert("image", crate::core::props::Media::new("vgabios", image()));
-    props.insert("device", crate::core::props::Value::Uint(3));
+    props.insert("image", rsemu_core::props::Media::new("vgabios", image()));
+    props.insert("device", rsemu_core::props::Value::Uint(3));
     let dev = (CLASS.construct)(&props).expect("a card");
     assert_eq!(dev.class().name, CLASS_NAME);
 
     // And a property this class does not know is an error naming it, rather
     // than a card that quietly ignores what the machine file asked for.
     let mut props = Props::new();
-    props.insert("image", crate::core::props::Media::new("vgabios", image()));
-    props.insert("nonsense", crate::core::props::Value::Uint(1));
+    props.insert("image", rsemu_core::props::Media::new("vgabios", image()));
+    props.insert("nonsense", rsemu_core::props::Value::Uint(1));
     assert!((CLASS.construct)(&props).is_err());
 }
 
@@ -323,7 +323,7 @@ fn the_rom_window_is_read_only_and_swallows_a_write() {
     rig.write_u16(config::COMMAND, config::COMMAND_MEMORY);
     assert_eq!(
         rig.mem.write(0xfebf_0000, Width::U8, 0, MemAttrs::DEFAULT),
-        Err(crate::core::error::BusError::Protected),
+        Err(rsemu_core::error::BusError::Protected),
         "the window is mapped read-only, so the space refuses before the ROM sees it"
     );
     assert_eq!(rig.peek(0xfebf_0000), 0x55, "and the image is unchanged");
@@ -331,18 +331,18 @@ fn the_rom_window_is_read_only_and_swallows_a_write() {
         rig.card
             .bars()
             .spec(Bars::ROM)
-            .map(crate::bus::pci::Bar::len),
+            .map(rsemu_bus::pci::Bar::len),
         Some(0x4000)
     );
 }
 
 /// A card whose BAR0 decodes memory that belongs to another object, which is
 /// what a display adapter's linear framebuffer is.
-fn framebuffer_rig(len: u64) -> (Rig, Arc<crate::core::space::RamStore>) {
+fn framebuffer_rig(len: u64) -> (Rig, Arc<rsemu_core::space::RamStore>) {
     let bus = Arc::new(PciBus::new());
     let card = VgaPci::with_bus(Arc::clone(&bus), AT, 0x1234, 0x1111, 0x02, &image(), true)
         .expect("a legal card");
-    let store = Arc::new(crate::core::space::RamStore::new(len));
+    let store = Arc::new(rsemu_core::space::RamStore::new(len));
     card.attach_framebuffer(Arc::new(Region::ram("lfb", Arc::clone(&store))))
         .expect("the region fits the window");
 
@@ -354,7 +354,7 @@ fn framebuffer_rig(len: u64) -> (Rig, Arc<crate::core::space::RamStore>) {
             Region::io(
                 "config",
                 CONFIG_PORT_WINDOW_LEN,
-                Arc::clone(&ports) as Arc<dyn crate::core::space::MemOps>,
+                Arc::clone(&ports) as Arc<dyn rsemu_core::space::MemOps>,
             ),
             0xcf8,
         )
@@ -409,7 +409,7 @@ fn a_card_without_a_framebuffer_has_no_base_address_register_0() {
     assert_eq!(rig.read_u32(0x10), 0);
     // And supplying one where none was declared is a configuration error
     // rather than a window that silently never appears.
-    let store = Arc::new(crate::core::space::RamStore::new(65536));
+    let store = Arc::new(rsemu_core::space::RamStore::new(65536));
     assert!(
         rig.card
             .attach_framebuffer(Arc::new(Region::ram("lfb", store)))
@@ -422,7 +422,7 @@ fn a_framebuffer_larger_than_the_aperture_is_refused() {
     let bus = Arc::new(PciBus::new());
     let card = VgaPci::with_bus(Arc::clone(&bus), AT, 0x1234, 0x1111, 0x02, &image(), true)
         .expect("a legal card");
-    let store = Arc::new(crate::core::space::RamStore::new(FRAMEBUFFER_LEN * 2));
+    let store = Arc::new(rsemu_core::space::RamStore::new(FRAMEBUFFER_LEN * 2));
     assert!(
         card.attach_framebuffer(Arc::new(Region::ram("lfb", store)))
             .is_err()

@@ -77,15 +77,15 @@ use alloc::boxed::Box;
 use alloc::string::{String, ToString};
 use alloc::sync::Arc;
 
-use crate::bus::pci::{Bar, BarSpaces, Bars, Bdf, ConfigSpace, PciBus, PciFunction, buses, config};
-use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
-use crate::core::error::{Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::space::{AddressSpace, MemAttrs, Region, RegionRef, RomStore, RomWrite};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{LockRank, Mutex};
-use crate::machine::realize::{BindCtx, Instance};
-use crate::machine::validate::ClassSchema;
+use rsemu_bus::pci::{Bar, BarSpaces, Bars, Bdf, ConfigSpace, PciBus, PciFunction, buses, config};
+use rsemu_core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
+use rsemu_core::error::{Error, Result};
+use rsemu_core::machine::realize::{BindCtx, Instance};
+use rsemu_core::machine::validate::ClassSchema;
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::space::{AddressSpace, MemAttrs, Region, RegionRef, RomStore, RomWrite};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{LockRank, Mutex};
 
 /// The class name a machine description writes.
 pub const CLASS_NAME: &str = "pc.vga-pci";
@@ -301,7 +301,7 @@ impl VgaPci {
     ///
     /// Allocation and validation only: the fabric handle is acquired here
     /// because acquiring a host object *is* allocation
-    /// ([`core::hosts`](crate::core::hosts)), and nothing is announced onto it
+    /// ([`core::hosts`](rsemu_core::hosts)), and nothing is announced onto it
     /// until [`realize`](Device::realize).
     ///
     /// # Errors
@@ -313,11 +313,11 @@ impl VgaPci {
     pub fn new(props: &Props) -> Result<VgaPci> {
         let mut r = props.reader();
         let bus_name = r.or_str("bus", "pci0")?.to_string();
-        let device_no = r.or_range("device", 2u64, 0..=u64::from(crate::bus::pci::MAX_DEVICE))?;
+        let device_no = r.or_range("device", 2u64, 0..=u64::from(rsemu_bus::pci::MAX_DEVICE))?;
         let function_no = r.or_range(
             "function",
             0u64,
-            0..=u64::from(crate::bus::pci::MAX_FUNCTION),
+            0..=u64::from(rsemu_bus::pci::MAX_FUNCTION),
         )?;
         let vendor = r.or_range("vendor-id", 0x1234u64, 0..=0xffff)?;
         let device = r.or_range("device-id", 0x1111u64, 0..=0xffff)?;
@@ -394,7 +394,7 @@ impl VgaPci {
             ));
             bars = bars.with(
                 Bars::ROM,
-                Bar::rom(window).decoding(region, crate::core::space::Perms::RX),
+                Bar::rom(window).decoding(region, rsemu_core::space::Perms::RX),
             )?;
             rom = Some(store);
         }
@@ -609,7 +609,7 @@ impl Instance for VgaPci {
 /// # Errors
 ///
 /// [`Error::Config`] if the name is claimed.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -618,23 +618,23 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// [`Error::Config`] if the class is bound twice.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(VgaPci::new(props)?)))
 }
 
 /// What the validator should know about `pc.vga-pci`.
 #[must_use]
 pub fn schema() -> ClassSchema {
-    use crate::machine::validate::PropSchema;
+    use rsemu_core::machine::validate::PropSchema;
     ClassSchema::new(CLASS_NAME)
         .prop(PropSchema::new("bus", ValueKind::Str))
         .prop(
             PropSchema::new("device", ValueKind::Uint)
-                .range(0, u64::from(crate::bus::pci::MAX_DEVICE)),
+                .range(0, u64::from(rsemu_bus::pci::MAX_DEVICE)),
         )
         .prop(
             PropSchema::new("function", ValueKind::Uint)
-                .range(0, u64::from(crate::bus::pci::MAX_FUNCTION)),
+                .range(0, u64::from(rsemu_bus::pci::MAX_FUNCTION)),
         )
         .prop(PropSchema::new("vendor-id", ValueKind::Uint).range(0, 0xffff))
         .prop(PropSchema::new("device-id", ValueKind::Uint).range(0, 0xffff))

@@ -1,7 +1,7 @@
 use super::*;
-use crate::core::state::{MachineShape, Migrations, StateReader, StateWriter};
-use crate::core::wire::{Wire, WireIdAllocator};
 use ::core::sync::atomic::{AtomicU32, Ordering};
+use rsemu_core::state::{MachineShape, Migrations, StateReader, StateWriter};
+use rsemu_core::wire::{Wire, WireIdAllocator};
 
 /// A pin that remembers the last level it was told.
 #[derive(Debug, Default)]

@@ -1,9 +1,9 @@
 use super::*;
-use crate::core::props::Value;
-use crate::core::state::{MachineShape, Migrations, StateReader, StateWriter};
-use crate::core::sync::AtomicU32;
-use crate::core::wire::{Wire, WireId, WireIdAllocator, WireSink};
 use alloc::vec::Vec;
+use rsemu_core::props::Value;
+use rsemu_core::state::{MachineShape, Migrations, StateReader, StateWriter};
+use rsemu_core::sync::AtomicU32;
+use rsemu_core::wire::{Wire, WireId, WireIdAllocator, WireSink};
 
 fn rtc() -> Rtc146818 {
     Rtc146818::default_device()

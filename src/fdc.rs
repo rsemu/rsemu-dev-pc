@@ -97,19 +97,19 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use crate::core::device::{
+use rsemu_core::dev::medium::{self, Medium};
+use rsemu_core::device::{
     Device, DeviceClass, Export, ExportId, PropertySpec, RealizeCtx, ResetKind,
 };
-use crate::core::error::{BusError, Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::space::{AccessConstraints, MemAttrs, MemOps, MemResult, Region, RegionRef};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{LockRank, Mutex};
-use crate::core::value::{Endian, Width};
-use crate::core::wire::{DmaPeripheral, Level, WireSource};
-use crate::dev::medium::{self, Medium};
-use crate::machine::realize::Instance;
-use crate::machine::validate::{ClassSchema, PortDir, PropSchema};
+use rsemu_core::error::{BusError, Error, Result};
+use rsemu_core::machine::realize::Instance;
+use rsemu_core::machine::validate::{ClassSchema, PortDir, PropSchema};
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::space::{AccessConstraints, MemAttrs, MemOps, MemResult, Region, RegionRef};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{LockRank, Mutex};
+use rsemu_core::value::{Endian, Width};
+use rsemu_core::wire::{DmaPeripheral, Level, WireSource};
 
 /// The class name a machine description writes.
 pub const CLASS_NAME: &str = "pc.fdc";
@@ -1516,8 +1516,8 @@ fn no_such_bay(name: &str) -> Error {
 ///
 /// [`Fdc765::contents`] is public and useless to anybody but the code that
 /// constructed the controller — and on a realized board that is
-/// [`Bindings`](crate::machine::realize::Bindings), which refuses a second
-/// binding for `pc.fdc` once [`crate::dev::pc::bind`] has claimed the name. So
+/// [`Bindings`](rsemu_core::machine::realize::Bindings), which refuses a second
+/// binding for `pc.fdc` once [`crate::bind`] has claimed the name. So
 /// a test that wants to know what the guest actually wrote to the diskette has
 /// no route to the object that holds it, and has to settle for reading the
 /// bytes back through the same controller that wrote them — which cannot tell
@@ -1525,7 +1525,7 @@ fn no_such_bay(name: &str) -> Error {
 /// buffer and the medium was never touched".
 ///
 /// This is the rendezvous that closes it, in the shape
-/// [`crate::dev::ata::bays`] already has: the controller files itself under a
+/// [`rsemu_dev_storage::ata::bays`](https://docs.rs/rsemu-dev-storage/latest/rsemu_dev_storage/ata/bays/) already has: the controller files itself under a
 /// name in the build's [`HostObjects`], and whoever built the machine looks it
 /// up afterwards. The name is the `drive` property, [`drives::DEFAULT_NAME`] when a
 /// machine file does not say — and a `HostObjects` belongs to one build, so two
@@ -1541,8 +1541,8 @@ fn no_such_bay(name: &str) -> Error {
 /// controller out and releases this lock before touching the controller's own
 /// `DEVICE`-ranked state, so the ladder is walked downward even so.
 ///
-/// [`HostObjects`]: crate::core::hosts::HostObjects
-/// [`bays::BAY_RANK`]: crate::dev::ata::bays::BAY_RANK
+/// [`HostObjects`]: rsemu_core::hosts::HostObjects
+/// [`bays::BAY_RANK`]: https://docs.rs/rsemu-dev-storage/latest/rsemu_dev_storage/ata/bays/constant.BAY_RANK.html
 pub mod drives {
     use ::core::fmt;
     use alloc::string::String;
@@ -1550,10 +1550,10 @@ pub mod drives {
     use alloc::vec::Vec;
 
     use super::Registers;
-    use crate::core::error::{Error, Result};
-    use crate::core::hosts::{HostKind, HostObjects};
-    use crate::core::props::Props;
-    use crate::core::sync::{LockRank, Mutex};
+    use rsemu_core::error::{Error, Result};
+    use rsemu_core::hosts::{HostKind, HostObjects};
+    use rsemu_core::props::Props;
+    use rsemu_core::sync::{LockRank, Mutex};
 
     /// The kind a floppy drive is filed under in a build's `HostObjects`.
     pub const KIND: HostKind = HostKind::rendezvous("floppy-drive");
@@ -1686,10 +1686,10 @@ pub mod drives {
         /// list nothing answers for would be a lie rather than an empty
         /// drive.
         #[must_use]
-        pub fn media(&self) -> Option<crate::dev::medium::MediaPort> {
+        pub fn media(&self) -> Option<rsemu_core::dev::medium::MediaPort> {
             let regs = self.fdc.lock().clone()?;
-            Some(crate::dev::medium::MediaPort::new(
-                regs as Arc<dyn crate::dev::medium::Removable>,
+            Some(rsemu_core::dev::medium::MediaPort::new(
+                regs as Arc<dyn rsemu_core::dev::medium::Removable>,
             ))
         }
     }
@@ -1701,7 +1701,7 @@ pub mod drives {
     ///
     /// # Errors
     ///
-    /// [`crate::core::Error::Config`] if another kind of host object is already open
+    /// [`rsemu_core::Error::Config`] if another kind of host object is already open
     /// under that name.
     pub fn open(hosts: &HostObjects, name: &str) -> Result<Arc<Drive>> {
         hosts.open(KIND, name, Drive::new)
@@ -2140,7 +2140,7 @@ impl Instance for Fdc765 {}
 /// # Errors
 ///
 /// [`Error::Config`] if the name is claimed.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -2149,7 +2149,7 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// [`Error::Config`] if the class is bound twice.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(Fdc765::new(props)?)))
 }
 

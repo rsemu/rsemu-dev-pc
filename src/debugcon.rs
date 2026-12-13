@@ -115,16 +115,16 @@ use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::sync::Arc;
 
-use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
-use crate::core::error::{BusError, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::space::{AccessConstraints, MemAttrs, MemOps, MemResult, Region, RegionRef};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{LockRank, Mutex};
-use crate::core::value::{Endian, Width};
-use crate::host::chardev::{CharDevice, ports};
-use crate::machine::realize::Instance;
-use crate::machine::validate::ClassSchema;
+use rsemu_core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
+use rsemu_core::error::{BusError, Result};
+use rsemu_core::host::chardev::{CharDevice, ports};
+use rsemu_core::machine::realize::Instance;
+use rsemu_core::machine::validate::ClassSchema;
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::space::{AccessConstraints, MemAttrs, MemOps, MemResult, Region, RegionRef};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{LockRank, Mutex};
+use rsemu_core::value::{Endian, Width};
 
 /// The class name a machine description writes.
 pub const CLASS_NAME: &str = "pc.debugcon";
@@ -271,7 +271,7 @@ impl DebugConsole {
     ///
     /// # Errors
     ///
-    /// [`Error::Property`](crate::core::Error::Property) if a property this
+    /// [`Error::Property`](rsemu_core::Error::Property) if a property this
     /// class does not know was given, or one has the wrong type.
     pub fn new(props: &Props) -> Result<DebugConsole> {
         let mut r = props.reader();
@@ -284,7 +284,7 @@ impl DebugConsole {
     /// Build one against a character device the caller already has.
     ///
     /// The unit-test and embedder door, and the same one
-    /// [`Uart16550`](crate::dev::uart::ns16550::Uart16550) opens.
+    /// [`Uart16550`](https://docs.rs/rsemu-dev-platform/latest/rsemu_dev_platform/uart/ns16550/struct.Uart16550.html) opens.
     #[must_use]
     pub fn with_device(out: Arc<dyn CharDevice>, name: impl Into<String>) -> DebugConsole {
         let regs = Arc::new(Registers::new(out));
@@ -404,8 +404,8 @@ impl Instance for DebugConsole {}
 ///
 /// # Errors
 ///
-/// [`Error::Config`](crate::core::Error::Config) if the name is claimed.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+/// [`Error::Config`](rsemu_core::Error::Config) if the name is claimed.
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -413,8 +413,8 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 ///
 /// # Errors
 ///
-/// [`Error::Config`](crate::core::Error::Config) if the name is bound twice.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+/// [`Error::Config`](rsemu_core::Error::Config) if the name is bound twice.
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(DebugConsole::new(props)?)))
 }
 
@@ -422,7 +422,7 @@ pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
 #[must_use]
 pub fn schema() -> ClassSchema {
     ClassSchema::new(CLASS_NAME).region("").region("regs").prop(
-        crate::machine::validate::PropSchema::new("port", ValueKind::Str),
+        rsemu_core::machine::validate::PropSchema::new("port", ValueKind::Str),
     )
 }
 

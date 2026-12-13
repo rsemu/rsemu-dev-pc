@@ -13,15 +13,15 @@ use super::*;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use crate::bus::pci::{CONFIG_PORT_WINDOW_LEN, ConfigPorts};
-use crate::core::device::Deferred;
-use crate::core::hosts::HostObjects;
-use crate::core::space::{Region, RequesterId, UnassignedPolicy};
-use crate::core::state::{MachineShape, Migrations, StateReader, StateWriter};
-use crate::core::value::Width;
-use crate::dev::ata::bays::Bay;
-use crate::dev::ata::disk::{AtaDisk, Identity, Position, SECTOR, default_geometry};
-use crate::dev::pc::ide::Ide;
+use crate::ide::Ide;
+use rsemu_bus::pci::{CONFIG_PORT_WINDOW_LEN, ConfigPorts};
+use rsemu_core::device::Deferred;
+use rsemu_core::hosts::HostObjects;
+use rsemu_core::space::{Region, RequesterId, UnassignedPolicy};
+use rsemu_core::state::{MachineShape, Migrations, StateReader, StateWriter};
+use rsemu_core::value::Width;
+use rsemu_dev_storage::ata::bays::Bay;
+use rsemu_dev_storage::ata::disk::{AtaDisk, Identity, Position, SECTOR, default_geometry};
 
 /// Where the controller sits in these tests. Device 1 function 1 is where a
 /// PIIX-lineage part puts its IDE function, and the number is arbitrary here.
@@ -86,7 +86,7 @@ impl Rig {
                 Region::io(
                     "config",
                     CONFIG_PORT_WINDOW_LEN,
-                    Arc::clone(&ports) as Arc<dyn crate::core::space::MemOps>,
+                    Arc::clone(&ports) as Arc<dyn rsemu_core::space::MemOps>,
                 ),
                 0xcf8,
             )

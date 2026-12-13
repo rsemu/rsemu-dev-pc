@@ -1,7 +1,7 @@
 use super::*;
-use crate::core::state::{MachineShape, Migrations, StateReader, StateWriter};
-use crate::core::sync::{AtomicU32, Ordering};
-use crate::core::wire::{Wire, WireId, WireIdAllocator, WireSink};
+use rsemu_core::state::{MachineShape, Migrations, StateReader, StateWriter};
+use rsemu_core::sync::{AtomicU32, Ordering};
+use rsemu_core::wire::{Wire, WireId, WireIdAllocator, WireSink};
 
 /// A 1.44M image whose every byte says which sector it is in, so a transfer
 /// that reads the wrong sector cannot pass by accident.
@@ -564,7 +564,7 @@ fn properties_are_checked_rather_than_ignored() {
     let props = Props::new()
         .with(
             "image",
-            crate::core::props::Media::new("floppy", image_1440k()),
+            rsemu_core::props::Media::new("floppy", image_1440k()),
         )
         .with("readonly", true);
     let fdc = Fdc765::new(&props).expect("a 1.44M image in a bound slot");
@@ -573,7 +573,7 @@ fn properties_are_checked_rather_than_ignored() {
 
 #[test]
 fn the_medium_is_reachable_through_the_drive_a_build_filed_it_under() {
-    use crate::core::hosts::HostObjects;
+    use rsemu_core::hosts::HostObjects;
 
     // The shape a realized board has: the build owns a `HostObjects`, the
     // controller files itself in it, and whoever built the machine looks it
@@ -582,7 +582,7 @@ fn the_medium_is_reachable_through_the_drive_a_build_filed_it_under() {
     let hosts = Arc::new(HostObjects::new());
     let mut props = Props::new().with(
         "image",
-        crate::core::props::Media::new("floppy", image_1440k()),
+        rsemu_core::props::Media::new("floppy", image_1440k()),
     );
     props.set_hosts(Arc::clone(&hosts));
     let fdc = Fdc765::new(&props).expect("a 1.44M image in a bound slot");

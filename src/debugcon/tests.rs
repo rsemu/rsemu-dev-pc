@@ -1,7 +1,7 @@
 use super::*;
-use crate::core::state::{MachineShape, Migrations, StateReader, StateWriter};
-use crate::host::chardev::CharPort;
 use alloc::vec::Vec;
+use rsemu_core::host::chardev::CharPort;
+use rsemu_core::state::{MachineShape, Migrations, StateReader, StateWriter};
 
 fn wired() -> (DebugConsole, Arc<CharPort>) {
     let port = Arc::new(CharPort::new());
@@ -94,7 +94,7 @@ fn a_debug_write_is_refused_rather_than_logged() {
 #[test]
 fn a_full_host_port_drops_bytes_instead_of_blocking() {
     let (dev, _port) = wired();
-    for _ in 0..crate::host::chardev::PORT_CAPACITY {
+    for _ in 0..rsemu_core::host::chardev::PORT_CAPACITY {
         write(&dev, b'.', MemAttrs::DEFAULT).unwrap();
     }
     assert_eq!(dev.dropped(), 0, "the port holds exactly this much");
@@ -102,7 +102,7 @@ fn a_full_host_port_drops_bytes_instead_of_blocking() {
     assert_eq!(dev.dropped(), 1);
     assert_eq!(
         dev.written(),
-        crate::host::chardev::PORT_CAPACITY as u64 + 1,
+        rsemu_core::host::chardev::PORT_CAPACITY as u64 + 1,
         "what the guest wrote is what the guest wrote"
     );
 }

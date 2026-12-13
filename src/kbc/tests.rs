@@ -1,9 +1,9 @@
 use super::*;
-use crate::core::state::{MachineShape, Migrations, StateReader, StateWriter};
-use crate::core::sync::{AtomicU32, Ordering};
-use crate::core::wire::{Wire, WireId, WireIdAllocator, WireSink};
-use crate::host::chardev::CharPort;
 use alloc::vec::Vec;
+use rsemu_core::host::chardev::CharPort;
+use rsemu_core::state::{MachineShape, Migrations, StateReader, StateWriter};
+use rsemu_core::sync::{AtomicU32, Ordering};
+use rsemu_core::wire::{Wire, WireId, WireIdAllocator, WireSink};
 
 fn wired() -> (Kbc8042, Arc<CharPort>) {
     let port = Arc::new(CharPort::new());
@@ -94,7 +94,7 @@ fn with_pins() -> (Kbc8042, Arc<CharPort>, Vec<Arc<Probe>>) {
         // What `Machine::sweep` does after realize (§4.3): a source
         // announces the level it drives, or a net that idles high — A20 —
         // comes up disagreeing with the chip holding it there.
-        <Kbc8042 as crate::core::device::Device>::announce(&kbc, pin);
+        <Kbc8042 as rsemu_core::device::Device>::announce(&kbc, pin);
         probes.push(probe);
     }
     (kbc, port, probes)
@@ -545,8 +545,8 @@ fn the_translation_table_is_the_documented_one() {
 /// — and this is the cheapest possible way to find out.
 #[test]
 fn the_scan_codes_agree_with_the_controllers_translation_table() {
-    use crate::dev::pc::kbc::TRANSLATE;
-    use crate::host::input::{Keysym, set2};
+    use crate::kbc::TRANSLATE;
+    use rsemu_core::host::input::{Keysym, set2};
     // (keysym, the set-1 code the IBM technical reference prints)
     let expected: &[(Keysym, u8)] = &[
         (Keysym::from_ascii(b'a'), 0x1e),

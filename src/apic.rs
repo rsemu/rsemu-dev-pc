@@ -69,20 +69,20 @@ use alloc::string::{String, ToString};
 use alloc::sync::{Arc, Weak};
 use alloc::vec::Vec;
 
-use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind, SinkPin};
-use crate::core::error::{BusError, Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::sched::{AccessKind, LazyHandle};
-use crate::core::space::{AccessConstraints, MemAttrs, MemOps, MemResult, Region, RegionRef};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{AtomicU64, LockRank, Mutex, Ordering};
-use crate::core::value::{Endian, Width};
-use crate::core::wire::{
+use rsemu_core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind, SinkPin};
+use rsemu_core::error::{BusError, Error, Result};
+use rsemu_core::machine::realize::{BindCtx, Instance};
+use rsemu_core::machine::validate::ClassSchema;
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::sched::{AccessKind, LazyHandle};
+use rsemu_core::space::{AccessConstraints, MemAttrs, MemOps, MemResult, Region, RegionRef};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{AtomicU64, LockRank, Mutex, Ordering};
+use rsemu_core::value::{Endian, Width};
+use rsemu_core::wire::{
     FanIn, IntAck, IntAckCycle, IntAckResponse, Level, LocalController, Notice, Resolve, Startup,
     WireId, WireSink, WireSource,
 };
-use crate::machine::realize::{BindCtx, Instance};
-use crate::machine::validate::ClassSchema;
 
 pub use bus::{ApicBus, Delivery, EoiSink, Message, Shorthand, Target};
 
@@ -113,7 +113,7 @@ pub const DEFAULT_BASE: u64 = 0xfee0_0000;
 /// registers.
 ///
 /// It decodes on
-/// [`MemAttrs::requester`](crate::core::space::MemAttrs::requester): each
+/// [`MemAttrs::requester`](rsemu_core::space::MemAttrs::requester): each
 /// `pc.lapic` names its processor with `cpu = …`, resolves that to a requester
 /// id when the machine binds it, and claims it on the shared APIC bus, so one
 /// page reaches whichever local APIC belongs to the processor doing the
@@ -140,8 +140,8 @@ pub const WINDOW_REGION: &str = "window";
 /// A wire carries a level, and this carries a vector to a subset of the
 /// processors chosen by a destination field the sender computes at run time. So
 /// the two ends meet by **name** in the build's
-/// [`HostObjects`](crate::core::hosts::HostObjects), the same rendezvous
-/// [`crate::dev::ata::bays`] and `host::chardev::ports` use: every APIC in a
+/// [`HostObjects`](rsemu_core::hosts::HostObjects), the same rendezvous
+/// [`rsemu_dev_storage::ata::bays`](https://docs.rs/rsemu-dev-storage/latest/rsemu_dev_storage/ata/bays/) and `host::chardev::ports` use: every APIC in a
 /// machine names the same bus (`bus = "apic"`), and whichever is constructed
 /// first creates it.
 pub mod bus {
@@ -149,11 +149,11 @@ pub mod bus {
     use alloc::sync::{Arc, Weak};
     use alloc::vec::Vec;
 
-    use crate::core::error::Result;
-    use crate::core::hosts::{HostKind, HostObjects};
-    use crate::core::props::Props;
-    use crate::core::space::{MemOps, RequesterId};
-    use crate::core::sync::{AtomicBool, LockRank, Mutex, Ordering};
+    use rsemu_core::error::Result;
+    use rsemu_core::hosts::{HostKind, HostObjects};
+    use rsemu_core::props::Props;
+    use rsemu_core::space::{MemOps, RequesterId};
+    use rsemu_core::sync::{AtomicBool, LockRank, Mutex, Ordering};
 
     /// The kind an APIC bus is filed under in a build's `HostObjects`.
     pub const KIND: HostKind = HostKind::rendezvous("apic-bus");
@@ -171,7 +171,7 @@ pub mod bus {
     /// because a sender releases its own state lock before delivering and a
     /// receiver takes its own state lock inside `accept`.
     ///
-    /// The same slot [`crate::dev::ata::bays::BAY_RANK`] occupies, with a
+    /// The same slot [`rsemu_dev_storage::ata::bays::BAY_RANK`](https://docs.rs/rsemu-dev-storage/latest/rsemu_dev_storage/ata/bays/constant.BAY_RANK.html) occupies, with a
     /// distinct number so that a board holding both gets a deterministic order
     /// rather than a deadlock.
     pub const BUS_RANK: LockRank = LockRank::new(0x4c60);
@@ -359,7 +359,7 @@ pub mod bus {
         /// the processor's own die and its aperture never reaches the bus,
         /// which is why `0xfee00000` can be every processor's own; here the
         /// initiator is carried instead, in
-        /// [`MemAttrs::requester`](crate::core::space::MemAttrs::requester),
+        /// [`MemAttrs::requester`](rsemu_core::space::MemAttrs::requester),
         /// and this is the table that reads it back.
         ///
         /// Called from a local APIC's `bind`, once it has asked the machine
@@ -530,7 +530,7 @@ pub mod bus {
     ///
     /// # Errors
     ///
-    /// [`crate::core::Error::Config`] if another kind of host object already holds
+    /// [`rsemu_core::Error::Config`] if another kind of host object already holds
     /// that name.
     pub fn open(hosts: &HostObjects, name: &str) -> Result<Arc<ApicBus>> {
         hosts.open(KIND, name, ApicBus::new)
@@ -1690,11 +1690,11 @@ impl MemOps for Registers {
 /// silicon the register block is **on the processor's own die** and its
 /// aperture never reaches the system bus. Every processor therefore sees a
 /// different thing at one address, which no `map` statement can say: decode in
-/// [`core::space`](crate::core::space) is strictly address to region and
+/// [`core::space`](rsemu_core::space) is strictly address to region and
 /// nothing on that path branches on who is asking.
 ///
 /// It does not have to. The initiator is already carried —
-/// [`MemAttrs::requester`](crate::core::space::MemAttrs::requester) is
+/// [`MemAttrs::requester`](rsemu_core::space::MemAttrs::requester) is
 /// allocated per object by the machine layer, stamped by `cpu.x86` on every
 /// access it makes, rebuilt on both of KVM's exit paths, and delivered to
 /// [`MemOps`] unchanged. So the *device* demultiplexes on it, and the address
@@ -1767,7 +1767,7 @@ pub struct LocalApic {
     window: RegionRef,
     /// The processor this APIC belongs to, as the machine file names it.
     ///
-    /// Resolved to a [`RequesterId`](crate::core::space::RequesterId) at bind
+    /// Resolved to a [`RequesterId`](rsemu_core::space::RequesterId) at bind
     /// time, because the id is allocated by declaration order and a file cannot
     /// write it down.
     cpu: Option<String>,
@@ -2327,7 +2327,7 @@ impl Instance for LocalApic {
     /// Claim the requester id of the processor this APIC belongs to.
     ///
     /// The whole of what makes the [`WINDOW_REGION`] page work, and the reason
-    /// [`BindCtx::peer`](crate::machine::BindCtx::peer) exists: an object's
+    /// [`BindCtx::peer`](rsemu_core::machine::BindCtx::peer) exists: an object's
     /// requester id is allocated by declaration order, so a machine file names
     /// the *processor* (`cpu = cpu1`) and the id is looked up here.
     ///
@@ -2373,7 +2373,7 @@ impl Instance for LocalApic {
 /// # Errors
 ///
 /// [`Error::Config`] if the name is claimed.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -2382,14 +2382,14 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// [`Error::Config`] if the class is bound twice.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(LocalApic::new(props)?)))
 }
 
 /// What the validator should know about `pc.lapic`.
 #[must_use]
 pub fn schema() -> ClassSchema {
-    use crate::machine::validate::{PortDir, PropSchema};
+    use rsemu_core::machine::validate::{PortDir, PropSchema};
     ClassSchema::new(CLASS_NAME)
         .prop(PropSchema::new("id", ValueKind::Uint).range(0, 255))
         .prop(PropSchema::new("bsp", ValueKind::Bool))

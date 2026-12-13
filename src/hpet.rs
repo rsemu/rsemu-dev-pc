@@ -54,7 +54,7 @@
 //!   drives an **output pin**, [`legacy`](Hpet::legacy_asserted), which is high
 //!   exactly while the bit is set, and a machine file gates the other two chips
 //!   with it through the ordinary wire combinators
-//!   ([`machine::combinator`](crate::machine::combinator)):
+//!   ([`machine::combinator`](rsemu_core::machine::combinator)):
 //!
 //!   ```text
 //!   object leg  "wire.not" {}          # the 8254 and the RTC are cut off
@@ -75,17 +75,17 @@ use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::sync::Arc;
 
-use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
-use crate::core::error::{BusError, Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::sched::{AccessKind, LazyHandle};
-use crate::core::space::{AccessConstraints, MemAttrs, MemOps, MemResult, Region, RegionRef};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{AtomicU64, LockRank, Mutex, Ordering};
-use crate::core::value::{Endian, Width};
-use crate::core::wire::{Level, WireSource};
-use crate::machine::realize::Instance;
-use crate::machine::validate::ClassSchema;
+use rsemu_core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
+use rsemu_core::error::{BusError, Error, Result};
+use rsemu_core::machine::realize::Instance;
+use rsemu_core::machine::validate::ClassSchema;
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::sched::{AccessKind, LazyHandle};
+use rsemu_core::space::{AccessConstraints, MemAttrs, MemOps, MemResult, Region, RegionRef};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{AtomicU64, LockRank, Mutex, Ordering};
+use rsemu_core::value::{Endian, Width};
+use rsemu_core::wire::{Level, WireSource};
 
 /// The class name a machine description writes.
 pub const CLASS_NAME: &str = "pc.hpet";
@@ -1153,7 +1153,7 @@ impl Instance for Hpet {}
 /// # Errors
 ///
 /// [`Error::Config`] if the name is claimed.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -1162,14 +1162,14 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// [`Error::Config`] if the class is bound twice.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(Hpet::new(props)?)))
 }
 
 /// What the validator should know about `pc.hpet`.
 #[must_use]
 pub fn schema() -> ClassSchema {
-    use crate::machine::validate::{PortDir, PropSchema};
+    use rsemu_core::machine::validate::{PortDir, PropSchema};
     let mut schema = ClassSchema::new(CLASS_NAME)
         .prop(PropSchema::new("period", ValueKind::Uint).range(1, MAX_PERIOD_FS))
         .prop(PropSchema::new("vendor", ValueKind::Uint).range(0, 0xffff))

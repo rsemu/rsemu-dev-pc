@@ -118,15 +118,15 @@ use alloc::string::{String, ToString};
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use crate::bus::pci::{Bdf, INTX_LINES, IntxPin, MAX_DEVICE, PciBus, buses, config, swizzle};
-use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
-use crate::core::props::{Props, Reader, ValueKind};
-use crate::core::space::{AddressSpace, MemAttrs, RamStore, Region, RegionKind, RegionRef};
-use crate::core::sync::{LockRank, Mutex};
-use crate::core::value::Width;
-use crate::core::{Error, Result};
-use crate::machine::realize::{BindCtx, Instance};
-use crate::machine::validate::{ClassSchema, PropSchema};
+use rsemu_bus::pci::{Bdf, INTX_LINES, IntxPin, MAX_DEVICE, PciBus, buses, config, swizzle};
+use rsemu_core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
+use rsemu_core::machine::realize::{BindCtx, Instance};
+use rsemu_core::machine::validate::{ClassSchema, PropSchema};
+use rsemu_core::props::{Props, Reader, ValueKind};
+use rsemu_core::space::{AddressSpace, MemAttrs, RamStore, Region, RegionKind, RegionRef};
+use rsemu_core::sync::{LockRank, Mutex};
+use rsemu_core::value::Width;
+use rsemu_core::{Error, Result};
 
 use super::{lpc, mch, pm};
 
@@ -144,7 +144,7 @@ pub const DEFAULT_LEN: u64 = 64 * 1024;
 
 /// The region name the local APIC publishes, which is its class name.
 ///
-/// A string rather than `crate::dev::pc::apic::CLASS_NAME` because that module
+/// A string rather than `crate::apic::CLASS_NAME` because that module
 /// is behind a feature this one does not depend on — a q35 board with no APIC
 /// is expressible, and generating a MADT with no local APIC entry is the right
 /// answer for it. `the_class_names_have_not_drifted` asserts the two agree
@@ -310,7 +310,7 @@ fn router(bus: &PciBus) -> Option<Bdf> {
 ///
 /// Two pieces of arithmetic and one read of the realized machine:
 ///
-/// 1. [`crate::bus::pci::swizzle`], which turns a device number and one of
+/// 1. [`rsemu_bus::pci::swizzle`], which turns a device number and one of
 ///    `INTA#`-`INTD#` into one of the bus's four interrupt nets — the rotation
 ///    the *PCI-to-PCI Bridge Architecture Specification* Revision 1.1 §9.1
 ///    defines and `src/bus/pci` implements;
@@ -447,7 +447,7 @@ impl TableConfig {
     ///
     /// The reader is borrowed rather than consumed — a caller with properties
     /// of its own reads those first and calls
-    /// [`Reader::finish`](crate::core::props::Reader::finish) itself.
+    /// [`Reader::finish`](rsemu_core::props::Reader::finish) itself.
     ///
     /// # Errors
     ///
@@ -657,7 +657,7 @@ const RESET_VALUE: u8 = 0x06;
 
 /// The CMOS index the century lives at.
 ///
-/// `crate::dev::pc::rtc`'s `REG_CENTURY`, which is the AT BIOS's own choice and
+/// `crate::rtc`'s `REG_CENTURY`, which is the AT BIOS's own choice and
 /// is what the FADT's `CENTURY` field is for (§5.2.9).
 const CMOS_CENTURY: u8 = 0x32;
 
@@ -1514,7 +1514,7 @@ impl Instance for AcpiTables {
 /// # Errors
 ///
 /// [`Error::Config`] if the name is claimed.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -1523,7 +1523,7 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// [`Error::Config`] if the class is bound twice.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(AcpiTables::new(props)?)))
 }
 

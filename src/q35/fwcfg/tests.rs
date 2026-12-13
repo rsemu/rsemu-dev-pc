@@ -1,8 +1,8 @@
 use super::*;
 
-use crate::core::space::{Mapping, UnassignedPolicy};
-use crate::core::state::{MachineShape, Migrations, StateReader, StateWriter};
-use crate::core::value::Width;
+use rsemu_core::space::{Mapping, UnassignedPolicy};
+use rsemu_core::state::{MachineShape, Migrations, StateReader, StateWriter};
+use rsemu_core::value::Width;
 
 /// The facts a fully populated q35 presents — the same machine
 /// `super::super::tests` describes, restated here because these tests are

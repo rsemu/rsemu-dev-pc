@@ -1,7 +1,7 @@
 use super::*;
-use crate::core::state::{MachineShape, Migrations, StateReader, StateWriter};
-use crate::core::sync::{AtomicU32, Ordering as AtomicOrdering};
-use crate::core::wire::{Wire, WireId, WireIdAllocator, WireSink};
+use rsemu_core::state::{MachineShape, Migrations, StateReader, StateWriter};
+use rsemu_core::sync::{AtomicU32, Ordering as AtomicOrdering};
+use rsemu_core::wire::{Wire, WireId, WireIdAllocator, WireSink};
 
 /// One HPET with all three timer outputs and the `legacy` pin wired to
 /// probes.
@@ -552,7 +552,7 @@ fn a_reset_halts_the_counter_and_drops_every_line() {
     b.poke(b.timer(0) + 8, 5);
     b.hpet.advance_to(5);
     assert!(b.probes[0].high());
-    b.hpet.reset(crate::core::device::ResetKind::Cold);
+    b.hpet.reset(rsemu_core::device::ResetKind::Cold);
     assert!(!b.probes[0].high());
     assert_eq!(b.peek(REG_COUNTER), 0);
     assert_eq!(Device::next_event_tick(&b.hpet), None);

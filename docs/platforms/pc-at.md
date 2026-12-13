@@ -335,7 +335,7 @@ There is no assembler in this repository and no C toolchain, because §0 forbids
 both. Rust cannot target 16-bit x86 either. So the firmware is **emitted**:
 [`src/fw/asm16.rs`](https://github.com/rsemu/rsemu-fw-pcbios/blob/master/src/asm16.rs) is a 16-bit x86 assembler written in
 Rust, [`src/fw/pcbios/`](https://github.com/rsemu/rsemu-fw-pcbios/tree/master/src/pcbios) is a Rust program that calls it,
-and `rsemu::fw::pcbios::image()` returns 65,536 bytes. `cargo build` is the
+and `rsemu_fw_pcbios::pcbios::image()` returns 65,536 bytes. `cargo build` is the
 whole build; the same source produces the same bytes on every host, which is
 asserted rather than assumed. The alternatives that lost — a `.code16` crate
 needing an external linker script, a vendored `.bin`, and a "BIOS" that is
@@ -852,7 +852,7 @@ says why.
 
 `tests/pc_at_eltorito.rs` builds a bootable ISO in a temporary directory —
 nothing vendored, nothing fetched, and the boot image is sixteen-bit code the
-test assembles with `rsemu::fw::asm16` — and boots it. Quoted from the two runs:
+test assembles with `rsemu_fw_pcbios::asm16` — and boots it. Quoted from the two runs:
 
 ```text
   |rsemu BIOS, 639K base, 15360K extended|

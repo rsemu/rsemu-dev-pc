@@ -38,8 +38,8 @@ use alloc::vec::Vec;
 
 use super::vga::PLANAR_LEN;
 use super::{CURSOR_BLINK_FRAMES, FONT_CELL_HEIGHT, State, TEXT_BLINK_FRAMES, expand6, glyph};
-use crate::core::space::RamStore;
-use crate::host::display::Surface;
+use rsemu_core::host::display::Surface;
+use rsemu_core::space::RamStore;
 
 /// The most pixels a frame may have.
 ///

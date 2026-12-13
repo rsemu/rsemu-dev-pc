@@ -5,12 +5,12 @@ use super::*;
 
 use alloc::vec;
 
-use crate::core::device::{Deferred, ResetKind};
-use crate::core::error::BusError;
-use crate::core::hosts::HostObjects;
-use crate::core::space::{Region as CoreRegion, RequesterId, RomStore, RomWrite, UnassignedPolicy};
-use crate::core::state::{MachineShape, Migrations, StateReader, StateWriter};
-use crate::core::value::Width;
+use rsemu_core::device::{Deferred, ResetKind};
+use rsemu_core::error::BusError;
+use rsemu_core::hosts::HostObjects;
+use rsemu_core::space::{Region as CoreRegion, RequesterId, RomStore, RomWrite, UnassignedPolicy};
+use rsemu_core::state::{MachineShape, Migrations, StateReader, StateWriter};
+use rsemu_core::value::Width;
 
 /// The byte a "ROM" under the shadow window answers with, so a test can tell
 /// which of the two chips answered without looking at anything but the value.
@@ -455,12 +455,12 @@ fn two_bridges_cannot_claim_one_address() {
 #[test]
 fn the_class_constructs_from_properties() {
     let mut props = Props::new();
-    props.insert("device", crate::core::props::Value::Uint(0));
+    props.insert("device", rsemu_core::props::Value::Uint(0));
     let dev = (CLASS.construct)(&props).expect("a bridge");
     assert_eq!(dev.class().name, CLASS_NAME);
 
     let mut bad = Props::new();
-    bad.insert("device", crate::core::props::Value::Uint(32));
+    bad.insert("device", rsemu_core::props::Value::Uint(32));
     let e = (CLASS.construct)(&bad).expect_err("five bits").to_string();
     assert!(e.contains("device"), "{e}");
 }
@@ -470,8 +470,8 @@ fn the_class_constructs_from_properties() {
 #[derive(Debug, Default)]
 struct Cf9(Mutex<u8>);
 
-impl crate::core::space::MemOps for Cf9 {
-    fn read(&self, offset: u64, dst: &mut [u8], _: MemAttrs) -> crate::core::space::MemResult {
+impl rsemu_core::space::MemOps for Cf9 {
+    fn read(&self, offset: u64, dst: &mut [u8], _: MemAttrs) -> rsemu_core::space::MemResult {
         for (i, slot) in dst.iter_mut().enumerate() {
             *slot = if offset + i as u64 == 1 {
                 *self.0.lock()
@@ -482,7 +482,7 @@ impl crate::core::space::MemOps for Cf9 {
         Ok(())
     }
 
-    fn write(&self, offset: u64, src: &[u8], _: MemAttrs) -> crate::core::space::MemResult {
+    fn write(&self, offset: u64, src: &[u8], _: MemAttrs) -> rsemu_core::space::MemResult {
         for (i, byte) in src.iter().enumerate() {
             if offset + i as u64 == 1 {
                 *self.0.lock() = *byte;
@@ -491,8 +491,8 @@ impl crate::core::space::MemOps for Cf9 {
         Ok(())
     }
 
-    fn constraints(&self) -> crate::core::space::AccessConstraints {
-        crate::core::space::AccessConstraints::IO
+    fn constraints(&self) -> rsemu_core::space::AccessConstraints {
+        rsemu_core::space::AccessConstraints::IO
     }
 }
 
@@ -506,7 +506,7 @@ fn a_narrow_access_inside_confadd_passes_through_and_a_dword_does_not() {
     let cf9 = Arc::new(Cf9::default());
     rig.pmc
         .ports
-        .set_passthrough(Arc::clone(&cf9) as Arc<dyn crate::core::space::MemOps>);
+        .set_passthrough(Arc::clone(&cf9) as Arc<dyn rsemu_core::space::MemOps>);
 
     // A byte write at 0xcf9 reaches the other chip and leaves the latch alone.
     rig.select(PAM0);
@@ -540,8 +540,8 @@ fn the_board_wires_the_pass_through_to_the_reset_control_register() {
     // The end-to-end version of the test above, through `pc.sysctl`'s own
     // export rather than a stand-in: a byte write of 0x02 then 0x06 at 0xcf9
     // pulses the reset line, which is the third way to reboot a PC.
-    use crate::core::sync::{AtomicU32, Ordering};
-    use crate::core::wire::{Level, Wire, WireId, WireIdAllocator, WireSink, WireSource};
+    use rsemu_core::sync::{AtomicU32, Ordering};
+    use rsemu_core::wire::{Level, Wire, WireId, WireIdAllocator, WireSink, WireSource};
 
     /// Counts rising edges on the reset net.
     #[derive(Debug, Default)]

@@ -17,7 +17,7 @@
 //!
 //! * **There is no ATA in this file.** Not one command opcode, not one status
 //!   bit. It does not even know how many drives are on the cable. The channel
-//!   is [`super::ide`]'s and the drives are `crate::dev::ata`'s, exactly as in
+//!   is [`super::ide`]'s and the drives are `rsemu_dev_storage::ata`'s, exactly as in
 //!   compatibility mode; this function *supplies the same two regions to base
 //!   address registers instead of to a `map` statement*.
 //! * **There is no bus-master DMA**, so the programming interface byte does not
@@ -106,15 +106,15 @@ use alloc::boxed::Box;
 use alloc::string::{String, ToString};
 use alloc::sync::Arc;
 
-use crate::bus::pci::{Bar, BarSpaces, Bars, Bdf, ConfigSpace, PciBus, PciFunction, buses, config};
-use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
-use crate::core::error::{Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::space::{AddressSpace, MemAttrs, RegionRef};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{LockRank, Mutex};
-use crate::machine::realize::{BindCtx, Instance};
-use crate::machine::validate::{ClassSchema, PropSchema};
+use rsemu_bus::pci::{Bar, BarSpaces, Bars, Bdf, ConfigSpace, PciBus, PciFunction, buses, config};
+use rsemu_core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
+use rsemu_core::error::{Error, Result};
+use rsemu_core::machine::realize::{BindCtx, Instance};
+use rsemu_core::machine::validate::{ClassSchema, PropSchema};
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::space::{AddressSpace, MemAttrs, RegionRef};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{LockRank, Mutex};
 
 /// The class name a machine description writes.
 pub const CLASS_NAME: &str = "pc.ide-pci";
@@ -325,7 +325,7 @@ pub struct IdePci {
     revision: u8,
     /// The name of the address space the windows go in. `space =` is structural
     /// and there is one of it, and this function's windows are all in the
-    /// *other* space, so it is named — the convention `crate::cpu::x86`'s
+    /// *other* space, so it is named — the convention `rsemu_cpu_x86`'s
     /// `iospace` property established.
     iospace: String,
     /// Which sibling object each channel is, if the machine file named one.
@@ -339,7 +339,7 @@ impl IdePci {
     ///
     /// Allocation and validation only: the fabric handle is acquired here
     /// because acquiring a host object *is* allocation
-    /// ([`core::hosts`](crate::core::hosts)), and nothing is announced onto it
+    /// ([`core::hosts`](rsemu_core::hosts)), and nothing is announced onto it
     /// until [`realize`](Device::realize).
     ///
     /// # Errors
@@ -351,11 +351,11 @@ impl IdePci {
     pub fn new(props: &Props) -> Result<IdePci> {
         let mut r = props.reader();
         let bus_name = r.or_str("bus", "pci0")?.to_string();
-        let device_no = r.or_range("device", 1u64, 0..=u64::from(crate::bus::pci::MAX_DEVICE))?;
+        let device_no = r.or_range("device", 1u64, 0..=u64::from(rsemu_bus::pci::MAX_DEVICE))?;
         let function_no = r.or_range(
             "function",
             0u64,
-            0..=u64::from(crate::bus::pci::MAX_FUNCTION),
+            0..=u64::from(rsemu_bus::pci::MAX_FUNCTION),
         )?;
         let vendor = r.or_range("vendor-id", 0x1234u64, 0..=0xffff)?;
         let device = r.or_range("device-id", 0x1230u64, 0..=0xffff)?;
@@ -648,7 +648,7 @@ impl Instance for IdePci {
 /// # Errors
 ///
 /// [`Error::Config`] if the name is claimed.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -657,7 +657,7 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// [`Error::Config`] if the class is bound twice.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(IdePci::new(props)?)))
 }
 
@@ -668,11 +668,11 @@ pub fn schema() -> ClassSchema {
         .prop(PropSchema::new("bus", ValueKind::Str))
         .prop(
             PropSchema::new("device", ValueKind::Uint)
-                .range(0, u64::from(crate::bus::pci::MAX_DEVICE)),
+                .range(0, u64::from(rsemu_bus::pci::MAX_DEVICE)),
         )
         .prop(
             PropSchema::new("function", ValueKind::Uint)
-                .range(0, u64::from(crate::bus::pci::MAX_FUNCTION)),
+                .range(0, u64::from(rsemu_bus::pci::MAX_FUNCTION)),
         )
         .prop(PropSchema::new("vendor-id", ValueKind::Uint).range(0, 0xffff))
         .prop(PropSchema::new("device-id", ValueKind::Uint).range(0, 0xffff))

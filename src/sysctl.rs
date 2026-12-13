@@ -142,16 +142,16 @@ use alloc::string::{String, ToString};
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use crate::core::device::{Device, DeviceClass, Export, ExportId, RealizeCtx, ResetKind, SinkPin};
-use crate::core::error::{BusError, Error, Result};
-use crate::core::props::Props;
-use crate::core::space::{AccessConstraints, MemAttrs, MemOps, MemResult, Region, RegionRef};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{LockRank, Mutex};
-use crate::core::value::{Endian, Width};
-use crate::core::wire::{FanIn, Level, Resolve, WireId, WireSink, WireSource};
-use crate::machine::realize::Instance;
-use crate::machine::validate::ClassSchema;
+use rsemu_core::device::{Device, DeviceClass, Export, ExportId, RealizeCtx, ResetKind, SinkPin};
+use rsemu_core::error::{BusError, Error, Result};
+use rsemu_core::machine::realize::Instance;
+use rsemu_core::machine::validate::ClassSchema;
+use rsemu_core::props::Props;
+use rsemu_core::space::{AccessConstraints, MemAttrs, MemOps, MemResult, Region, RegionRef};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{LockRank, Mutex};
+use rsemu_core::value::{Endian, Width};
+use rsemu_core::wire::{FanIn, Level, Resolve, WireId, WireSink, WireSource};
 
 /// The class name a machine description writes.
 pub const CLASS_NAME: &str = "pc.sysctl";
@@ -435,7 +435,7 @@ const CONFADD_RESETCTL_OFFSET: u64 = 1;
 /// them: the reset control register at `0xcf9`, and nothing at the other three.
 ///
 /// Published through
-/// [`ExportId::PORT_PASSTHROUGH`](crate::core::device::ExportId::PORT_PASSTHROUGH)
+/// [`ExportId::PORT_PASSTHROUGH`](rsemu_core::device::ExportId::PORT_PASSTHROUGH)
 /// so a PCI host bridge can hand on the cycles its own `CONFADD` does not
 /// claim — see [`PortPassthrough`](super::PortPassthrough) for why one chip has
 /// to hold all four. A board with no host bridge maps
@@ -844,7 +844,7 @@ impl Instance for SysCtl {}
 /// # Errors
 ///
 /// [`Error::Config`] if the name is claimed.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -853,14 +853,14 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// [`Error::Config`] if the class is bound twice.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(SysCtl::new(props)?)))
 }
 
 /// What the validator should know about `pc.sysctl`.
 #[must_use]
 pub fn schema() -> ClassSchema {
-    use crate::machine::validate::PortDir;
+    use rsemu_core::machine::validate::PortDir;
     ClassSchema::new(CLASS_NAME)
         .region("")
         .region("portb")

@@ -53,17 +53,17 @@ use alloc::string::{String, ToString};
 use alloc::sync::{Arc, Weak};
 use alloc::vec::Vec;
 
-use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind, SinkPin};
-use crate::core::error::{BusError, Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::space::{AccessConstraints, MemAttrs, MemOps, MemResult, Region, RegionRef};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{LockRank, Mutex};
-use crate::core::value::{Endian, Width};
-use crate::core::wire::{FanIn, Level, Resolve, WireId, WireSink};
-use crate::dev::pc::apic::bus::{self, ApicBus, Delivery, EoiSink, Message, Shorthand};
-use crate::machine::realize::Instance;
-use crate::machine::validate::ClassSchema;
+use crate::apic::bus::{self, ApicBus, Delivery, EoiSink, Message, Shorthand};
+use rsemu_core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind, SinkPin};
+use rsemu_core::error::{BusError, Error, Result};
+use rsemu_core::machine::realize::Instance;
+use rsemu_core::machine::validate::ClassSchema;
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::space::{AccessConstraints, MemAttrs, MemOps, MemResult, Region, RegionRef};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{LockRank, Mutex};
+use rsemu_core::value::{Endian, Width};
+use rsemu_core::wire::{FanIn, Level, Resolve, WireId, WireSink};
 
 /// The class name a machine description writes.
 pub const CLASS_NAME: &str = "pc.ioapic";
@@ -625,7 +625,7 @@ impl Device for IoApic {
         })
     }
 
-    fn connect(&self, port: &str, _source: crate::core::wire::WireSource) -> Result<()> {
+    fn connect(&self, port: &str, _source: rsemu_core::wire::WireSource) -> Result<()> {
         Err(Error::Config {
             at: port.to_string(),
             message: String::from(
@@ -684,7 +684,7 @@ impl Instance for IoApic {}
 /// # Errors
 ///
 /// [`Error::Config`] if the name is claimed.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -693,14 +693,14 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// [`Error::Config`] if the class is bound twice.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(IoApic::new(props)?)))
 }
 
 /// What the validator should know about `pc.ioapic`.
 #[must_use]
 pub fn schema() -> ClassSchema {
-    use crate::machine::validate::{PortDir, PropSchema};
+    use rsemu_core::machine::validate::{PortDir, PropSchema};
     let mut schema = ClassSchema::new(CLASS_NAME)
         .prop(PropSchema::new("id", ValueKind::Uint).range(0, 15))
         .prop(PropSchema::new("inputs", ValueKind::Uint).range(1, INPUTS as u64))

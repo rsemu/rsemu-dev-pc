@@ -8,8 +8,8 @@ fn socket_bytes(rom: &FirmwareRom) -> Vec<u8> {
     rom.store.read_at(0, &mut out).expect("the whole socket");
     out
 }
-use crate::core::space::{AddressSpace, MemAttrs};
-use crate::core::value::Width;
+use rsemu_core::space::{AddressSpace, MemAttrs};
+use rsemu_core::value::Width;
 
 #[test]
 fn a_full_image_fills_the_socket() {
@@ -86,9 +86,9 @@ fn the_class_constructs_from_properties() {
     let mut props = Props::new();
     props.insert(
         "image",
-        crate::core::props::Media::new("bios", alloc::vec![0x90u8; 4]),
+        rsemu_core::props::Media::new("bios", alloc::vec![0x90u8; 4]),
     );
-    props.insert("size", crate::core::props::Value::Size(16));
+    props.insert("size", rsemu_core::props::Value::Size(16));
     let dev = (CLASS.construct)(&props).expect("a socket");
     assert_eq!(dev.class().name, CLASS_NAME);
 }

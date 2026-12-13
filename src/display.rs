@@ -1,6 +1,6 @@
 //! The PC side of the scanout seam.
 //!
-//! [`crate::dev::pc::video::VideoScanout`] already does the work — the colour
+//! [`crate::video::VideoScanout`] already does the work — the colour
 //! chain from a text attribute through the attribute controller's palette and
 //! the DAC is guest state, so it lives with the device. What is missing, and
 //! what this module supplies, is the way a **host** gets hold of one.
@@ -25,8 +25,8 @@
 //!
 //! A VGA's geometry is not a property of the board: the guest sets a mode and
 //! the picture becomes 640 x 480, or 720 x 400, or whatever the registers now
-//! say. So a host must not cache [`SurfaceInfo`](crate::host::display::SurfaceInfo) — every
-//! [`Scanout::capture`](crate::host::display::Scanout::capture) reshapes the surface it is
+//! say. So a host must not cache [`SurfaceInfo`](rsemu_core::host::display::SurfaceInfo) — every
+//! [`Scanout::capture`](rsemu_core::host::display::Scanout::capture) reshapes the surface it is
 //! given, and `rsemu run --screenshot`, the APNG recorder and the browser all
 //! read the size back off the surface afterwards.
 //!
@@ -34,7 +34,7 @@
 //! [`capture::take`] takes the realized machine: a frame is
 //! `ticks_per_frame` ticks of the adapter's own clock domain, and the device
 //! cannot reach the clock forest from `&self` (the seam
-//! [`amiga`](crate::dev::amiga::display) and [`lcd`](crate::dev::lcd::display) already have). With the
+//! [`amiga`](https://github.com/rsemu/rsemu-dev-amiga/blob/master/src/amiga/display.rs) and [`lcd`](https://github.com/rsemu/rsemu-dev-display/blob/master/src/lcd/display.rs) already have). With the
 //! domain's exact rational frequency the period is exact arithmetic from the
 //! CRT controller's registers, and a mode set moves it the instant the guest
 //! writes the last register: 70 Hz in the 720 x 400 text mode, 60 Hz in a
@@ -42,7 +42,7 @@
 //! determinism).
 //!
 //! **This is a seam, and it is marked as one** — the same seam
-//! [`nes`](crate::dev::ppu::display) uses, with the same note attached: it exists because
+//! [`nes`](https://github.com/rsemu/rsemu-dev-nes/blob/master/src/ppu/display.rs) uses, with the same note attached: it exists because
 //! `Device` has no scanout hook yet. When it grows one (the obvious shape is a
 //! defaulted `fn scanout(&self) -> Option<Arc<dyn Scanout>>` beside
 //! `Device::region`), both copies delete. The table is the *build's* rather
@@ -51,21 +51,21 @@
 /// The interception that gets a host a [`VideoScanout`] out of a described
 /// machine.
 ///
-/// [`VideoScanout`]: crate::dev::pc::video::VideoScanout
+/// [`VideoScanout`]: crate::video::VideoScanout
 pub mod capture {
     use alloc::sync::Arc;
 
-    use crate::core::error::Result;
-    use crate::core::hosts::{Captured, HostKind, HostObjects};
-    use crate::dev::pc::video::{CLASS_NAME, Video, VideoScanout};
-    use crate::machine::{BuildOptions, Machine};
+    use crate::video::{CLASS_NAME, Video, VideoScanout};
+    use rsemu_core::error::Result;
+    use rsemu_core::hosts::{Captured, HostKind, HostObjects};
+    use rsemu_core::machine::{BuildOptions, Machine};
 
     /// Replace `pc.video`'s constructor in `options` with one that keeps a
     /// handle, leaving every other class alone.
     ///
     /// # Errors
     ///
-    /// [`Error::Config`](crate::core::Error::Config) if something else has already
+    /// [`Error::Config`](rsemu_core::Error::Config) if something else has already
     /// claimed this build's capture table.
     pub fn install(options: &mut BuildOptions) -> Result<()> {
         let seen: Arc<Captured<Video>> =
@@ -118,22 +118,24 @@ pub mod capture {
     }
 }
 
-/// This adapter's [`DisplayHook`](crate::host::display::DisplayHook): how a
+/// This adapter's [`DisplayHook`](rsemu_core::host::display::DisplayHook): how a
 /// frontend finds the video adapter's picture without naming the family.
-pub const HOOK: crate::host::display::DisplayHook = crate::host::display::DisplayHook::new(
-    "pc.video",
-    crate::host::display::DisplayHook::VIDEO,
-    capture::install,
-    take_hook,
-);
+pub const HOOK: rsemu_core::host::display::DisplayHook =
+    rsemu_core::host::display::DisplayHook::new(
+        "pc.video",
+        rsemu_core::host::display::DisplayHook::VIDEO,
+        capture::install,
+        take_hook,
+    );
 
 /// [`HOOK`]'s `take`: the adapter, boxed.
 fn take_hook(
-    hosts: &crate::core::hosts::HostObjects,
-    machine: &crate::machine::Machine,
-) -> Option<alloc::boxed::Box<dyn crate::host::display::Scanout>> {
-    capture::take_clocked(hosts, machine)
-        .map(|s| alloc::boxed::Box::new(s) as alloc::boxed::Box<dyn crate::host::display::Scanout>)
+    hosts: &rsemu_core::hosts::HostObjects,
+    machine: &rsemu_core::machine::Machine,
+) -> Option<alloc::boxed::Box<dyn rsemu_core::host::display::Scanout>> {
+    capture::take_clocked(hosts, machine).map(|s| {
+        alloc::boxed::Box::new(s) as alloc::boxed::Box<dyn rsemu_core::host::display::Scanout>
+    })
 }
 
 #[cfg(test)]

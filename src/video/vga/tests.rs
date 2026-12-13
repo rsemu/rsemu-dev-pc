@@ -1,8 +1,8 @@
 use alloc::sync::Arc;
 
 use super::*;
-use crate::core::space::{MemAttrs, MemOps};
-use crate::dev::pc::video::{Video, VramWindow, test_port};
+use crate::video::{Video, VramWindow, test_port};
+use rsemu_core::space::{MemAttrs, MemOps};
 
 /// A VGA with the smallest memory it can have: the four planes.
 fn device() -> Video {

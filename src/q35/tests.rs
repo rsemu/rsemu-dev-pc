@@ -11,13 +11,13 @@ use alloc::string::{String, ToString};
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use crate::bus::pci::{Bdf, PciBus, config};
-use crate::core::device::{Device, ResetKind};
-use crate::core::space::{
+use rsemu_bus::pci::{Bdf, PciBus, config};
+use rsemu_core::device::{Device, ResetKind};
+use rsemu_core::space::{
     AddressSpace, MemAttrs, Perms, RamStore, Region, RegionRef, UnassignedPolicy,
 };
-use crate::core::state::{MachineShape, Migrations, StateReader, StateWriter};
-use crate::core::value::Width;
+use rsemu_core::state::{MachineShape, Migrations, StateReader, StateWriter};
+use rsemu_core::value::Width;
 
 // ---------------------------------------------------------------------------
 // the board file
@@ -25,7 +25,7 @@ use crate::core::value::Width;
 
 #[test]
 fn the_board_parses_and_resolves() {
-    use crate::machine::{ResolveOptions, resolve_file};
+    use rsemu_core::machine::{ResolveOptions, resolve_file};
     let resolved = match resolve_file("q35.machine", Q35, &ResolveOptions::new()) {
         Ok(r) => r,
         Err(e) => panic!("{e}"),
@@ -49,7 +49,7 @@ fn the_board_parses_and_resolves() {
 
 #[test]
 fn the_board_names_exactly_the_media_slots_it_documents() {
-    use crate::machine::{ResolveOptions, resolve_file};
+    use rsemu_core::machine::{ResolveOptions, resolve_file};
     let resolved = resolve_file("q35.machine", Q35, &ResolveOptions::new()).expect("it resolves");
     let mut slots: Vec<String> = resolved
         .objects
@@ -71,10 +71,10 @@ fn the_board_names_exactly_the_media_slots_it_documents() {
 #[cfg(feature = "dev-pc")]
 #[test]
 fn the_class_names_the_generator_looks_for_have_not_drifted() {
-    assert_eq!(crate::dev::pc::apic::CLASS_NAME, "pc.lapic");
-    assert_eq!(crate::dev::pc::ioapic::CLASS_NAME, "pc.ioapic");
+    assert_eq!(crate::apic::CLASS_NAME, "pc.lapic");
+    assert_eq!(crate::ioapic::CLASS_NAME, "pc.ioapic");
     #[cfg(feature = "dev-pc")]
-    assert_eq!(crate::dev::pc::hpet::CLASS_NAME, "pc.hpet");
+    assert_eq!(crate::hpet::CLASS_NAME, "pc.hpet");
 }
 
 // ---------------------------------------------------------------------------
@@ -111,7 +111,7 @@ impl Rig {
         let region: RegionRef = Arc::new(Region::ram("rig.rom", rom));
         mem.topology()
             .map_with(
-                crate::core::space::Mapping::new(region, mch::SHADOW_BASE)
+                rsemu_core::space::Mapping::new(region, mch::SHADOW_BASE)
                     .with_perms(Perms::READ.union(Perms::EXEC)),
             )
             .expect("it fits");
@@ -138,21 +138,21 @@ impl Rig {
         );
         mch.attach_space(&mem);
         lpc.attach_space(&io);
-        let mut deferred = crate::core::device::Deferred::new();
-        let hosts = crate::core::HostObjects::new();
+        let mut deferred = rsemu_core::device::Deferred::new();
+        let hosts = rsemu_core::HostObjects::new();
         {
-            let mut ctx = crate::core::device::RealizeCtx::new(
+            let mut ctx = rsemu_core::device::RealizeCtx::new(
                 "mch",
-                crate::core::space::RequesterId::ANONYMOUS,
+                rsemu_core::space::RequesterId::ANONYMOUS,
                 &mut deferred,
                 &hosts,
             );
             mch.realize(&mut ctx).expect("nothing else is at 00:00.0");
         }
         {
-            let mut ctx = crate::core::device::RealizeCtx::new(
+            let mut ctx = rsemu_core::device::RealizeCtx::new(
                 "lpc",
-                crate::core::space::RequesterId::ANONYMOUS,
+                rsemu_core::space::RequesterId::ANONYMOUS,
                 &mut deferred,
                 &hosts,
             );
@@ -169,7 +169,7 @@ impl Rig {
 
     /// A configuration write to `at`, delivered straight to the function — the
     /// path a `0xcfc` write takes once the fabric has routed it.
-    fn write_config(&self, function: &dyn crate::bus::pci::PciFunction, at: u16, bytes: &[u8]) {
+    fn write_config(&self, function: &dyn rsemu_bus::pci::PciFunction, at: u16, bytes: &[u8]) {
         function.config_write(at, bytes, MemAttrs::DEFAULT);
     }
 
@@ -183,7 +183,7 @@ impl Rig {
 
 /// Reach a bridge's `PciFunction` face through the fabric, which is the only
 /// route a guest has.
-fn function(bus: &PciBus, at: Bdf) -> Arc<dyn crate::bus::pci::PciFunction> {
+fn function(bus: &PciBus, at: Bdf) -> Arc<dyn rsemu_bus::pci::PciFunction> {
     bus.function(at).expect("the bridge announced itself")
 }
 
@@ -730,29 +730,24 @@ fn the_madt_carries_the_timers_interrupt_source_override() {
 /// One of the router's eleven ISA outputs, watched.
 #[derive(Debug)]
 struct Watch {
-    inputs: crate::core::wire::FanIn,
-    level: crate::core::sync::Mutex<crate::core::wire::Level>,
+    inputs: rsemu_core::wire::FanIn,
+    level: rsemu_core::sync::Mutex<rsemu_core::wire::Level>,
 }
 
-impl crate::core::wire::WireSink for Watch {
-    fn set_level(
-        &self,
-        src: crate::core::wire::WireId,
-        _line: u32,
-        level: crate::core::wire::Level,
-    ) {
+impl rsemu_core::wire::WireSink for Watch {
+    fn set_level(&self, src: rsemu_core::wire::WireId, _line: u32, level: rsemu_core::wire::Level) {
         self.inputs.set(src, level);
-        *self.level.lock() = self.inputs.resolve(crate::core::wire::Resolve::Or);
+        *self.level.lock() = self.inputs.resolve(rsemu_core::wire::Resolve::Or);
     }
 }
 
 /// Wire `port` of the bridge to a watcher and hand back both halves.
-fn watch(lpc: &lpc::Lpc, ids: &crate::core::wire::WireIdAllocator, port: &str) -> Arc<Watch> {
-    use crate::core::wire::{FanIn, Level, Wire, WireSink, WireSource};
+fn watch(lpc: &lpc::Lpc, ids: &rsemu_core::wire::WireIdAllocator, port: &str) -> Arc<Watch> {
+    use rsemu_core::wire::{FanIn, Level, Wire, WireSink, WireSource};
     let id = ids.alloc();
     let watcher = Arc::new(Watch {
         inputs: FanIn::new(&[id]),
-        level: crate::core::sync::Mutex::with_rank(crate::core::sync::LockRank::LEAF, Level::Low),
+        level: rsemu_core::sync::Mutex::with_rank(rsemu_core::sync::LockRank::LEAF, Level::Low),
     });
     let wire = Arc::new(
         Wire::builder()
@@ -767,11 +762,11 @@ fn watch(lpc: &lpc::Lpc, ids: &crate::core::wire::WireIdAllocator, port: &str) -
 
 #[test]
 fn a_functions_intx_reaches_the_router_through_the_fabric() {
-    use crate::bus::pci::{Intx, IntxPin};
-    use crate::core::wire::Level;
+    use rsemu_bus::pci::{Intx, IntxPin};
+    use rsemu_core::wire::Level;
 
     let rig = Rig::new();
-    let ids = crate::core::wire::WireIdAllocator::new();
+    let ids = rsemu_core::wire::WireIdAllocator::new();
     let irq5 = watch(&rig.lpc, &ids, "irq5");
     let irq7 = watch(&rig.lpc, &ids, "irq7");
     let f = function(&rig.bus, Bdf::new(0, lpc::LPC_DEVICE, 0).expect("legal"));
@@ -808,11 +803,11 @@ fn a_functions_intx_reaches_the_router_through_the_fabric() {
 
 #[test]
 fn two_cards_sharing_one_pirq_hold_the_line_until_both_let_go() {
-    use crate::bus::pci::{Intx, IntxPin};
-    use crate::core::wire::Level;
+    use rsemu_bus::pci::{Intx, IntxPin};
+    use rsemu_core::wire::Level;
 
     let rig = Rig::new();
-    let ids = crate::core::wire::WireIdAllocator::new();
+    let ids = rsemu_core::wire::WireIdAllocator::new();
     let irq11 = watch(&rig.lpc, &ids, "irq11");
     let f = function(&rig.bus, Bdf::new(0, lpc::LPC_DEVICE, 0).expect("legal"));
     // PIRQA and PIRQB both to IRQ11, which is what a firmware with more cards
@@ -844,14 +839,14 @@ fn a_board_may_state_the_routing_its_missing_firmware_would_have_programmed() {
     // The same stand-in `ecam` and `pm-base` are, and for the same reason:
     // §13.1.17 has a BIOS program these during POST, and a board with no
     // firmware that does it would have a router that routes nothing.
-    let props = crate::core::props::Props::new()
+    let props = rsemu_core::props::Props::new()
         .with("device-id", 0x2918u64)
         .with(
             "pirq-routes",
-            crate::core::props::Value::List(alloc::vec![
-                crate::core::props::Value::Uint(11),
-                crate::core::props::Value::Uint(10),
-                crate::core::props::Value::Uint(0),
+            rsemu_core::props::Value::List(alloc::vec![
+                rsemu_core::props::Value::Uint(11),
+                rsemu_core::props::Value::Uint(10),
+                rsemu_core::props::Value::Uint(0),
             ]),
         );
     let lpc = lpc::Lpc::new(&props).expect("a legal description");
@@ -861,11 +856,11 @@ fn a_board_may_state_the_routing_its_missing_firmware_would_have_programmed() {
     assert_eq!(lpc.pirq_route(7), 0x80, "and so does saying nothing at all");
 
     // An interrupt §13.1.17's table cannot name is refused rather than rounded.
-    let props = crate::core::props::Props::new()
+    let props = rsemu_core::props::Props::new()
         .with("device-id", 0x2918u64)
         .with(
             "pirq-routes",
-            crate::core::props::Value::List(alloc::vec![crate::core::props::Value::Uint(8)]),
+            rsemu_core::props::Value::List(alloc::vec![rsemu_core::props::Value::Uint(8)]),
         );
     let e = lpc::Lpc::new(&props)
         .expect_err("IRQ8 has no encoding")

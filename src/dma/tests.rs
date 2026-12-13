@@ -1,7 +1,7 @@
 use super::*;
-use crate::core::space::RamStore;
-use crate::core::state::{MachineShape, Migrations, StateReader, StateWriter};
 use alloc::collections::VecDeque;
+use rsemu_core::space::RamStore;
+use rsemu_core::state::{MachineShape, Migrations, StateReader, StateWriter};
 
 /// Where the test board's RAM ends. A megabyte reaches page 7.
 const RAM_LEN: u64 = 0x10_0000;

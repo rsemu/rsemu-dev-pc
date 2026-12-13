@@ -126,7 +126,7 @@
 //! is held for reading and the x86 core's own `BUS`-ranked lock is held above
 //! it. [`AddressSpace::topology`] is therefore forbidden here — same rank
 //! twice, and `core::sync`'s ladder panics on it in debug builds — and the
-//! documented spelling, a [`Deferred`](crate::core::device::Deferred) action,
+//! documented spelling, a [`Deferred`](rsemu_core::device::Deferred) action,
 //! does not fit either: the queue is drained after an *event*, so the remap
 //! would land a whole scheduler quantum later, thousands of instructions after
 //! the `memcpy` it was supposed to redirect.
@@ -155,7 +155,7 @@
 //!
 //! This bridge therefore takes a **clock domain** and drains the whole fabric
 //! from `Device::advance_to`, which the run loop calls with no access in
-//! flight. [`crate::dev::q35::mch`] does the same on a q35 for the
+//! flight. [`crate::q35::mch`] does the same on a q35 for the
 //! mirror-image case — a *memory* BAR moved through ECAM — and
 //! `src/bus/pci/bar.rs` carries the argument for both. The comment on the
 //! `Device` methods below states what it costs and why nothing cheaper works.
@@ -174,9 +174,9 @@
 //! no cycles to enable or disable, and pretending otherwise would be inventing
 //! behaviour. §3.2.4 hardwires bits 0-4 and 7 and 9 anyway.
 //!
-//! [`map_with_priority`]: crate::core::space::TopologyGuard::map_with_priority
-//! [`AddressSpace::topology`]: crate::core::space::AddressSpace::topology
-//! [`AddressSpace::try_topology`]: crate::core::space::AddressSpace::try_topology
+//! [`map_with_priority`]: rsemu_core::space::TopologyGuard::map_with_priority
+//! [`AddressSpace::topology`]: rsemu_core::space::AddressSpace::topology
+//! [`AddressSpace::try_topology`]: rsemu_core::space::AddressSpace::try_topology
 
 use ::core::fmt;
 use ::core::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -185,18 +185,18 @@ use alloc::string::{String, ToString};
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use crate::bus::pci::{
+use rsemu_bus::pci::{
     Bdf, CONFIG_PORT_WINDOW_LEN, ConfigPorts, ConfigSpace, PciBus, PciFunction, buses, config,
 };
-use crate::core::device::{Device, DeviceClass, ExportId, PropertySpec, RealizeCtx, ResetKind};
-use crate::core::error::{Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::sched::LazyHandle;
-use crate::core::space::{AddressSpace, MappingId, MemAttrs, Perms, RamStore, Region, RegionRef};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{LockRank, Mutex};
-use crate::machine::realize::{BindCtx, Instance};
-use crate::machine::validate::ClassSchema;
+use rsemu_core::device::{Device, DeviceClass, ExportId, PropertySpec, RealizeCtx, ResetKind};
+use rsemu_core::error::{Error, Result};
+use rsemu_core::machine::realize::{BindCtx, Instance};
+use rsemu_core::machine::validate::ClassSchema;
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::sched::LazyHandle;
+use rsemu_core::space::{AddressSpace, MappingId, MemAttrs, Perms, RamStore, Region, RegionRef};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{LockRank, Mutex};
 
 /// The class name a machine description writes.
 pub const CLASS_NAME: &str = "pc.pmc";
@@ -378,7 +378,7 @@ struct Registers {
     /// serialized, and a load re-applies unconditionally anyway.
     ///
     /// An atomic rather than a [`Mutex`], because
-    /// [`Device::next_event_tick`](crate::core::device::Device::next_event_tick)
+    /// [`Device::next_event_tick`](rsemu_core::device::Device::next_event_tick)
     /// reads it and the scheduler holds its own leaf lock across that call.
     stale: AtomicBool,
     /// The tick of this bridge's own clock domain it has been advanced to.
@@ -386,7 +386,7 @@ struct Registers {
     /// The bridge counts nothing. This exists so that a retopology some
     /// function on the fabric could not perform has a moment with no access in
     /// flight to happen in — see
-    /// [`Device::advance_to`](crate::core::device::Device::advance_to).
+    /// [`Device::advance_to`](rsemu_core::device::Device::advance_to).
     tick: AtomicU64,
 }
 
@@ -482,7 +482,7 @@ impl Registers {
     /// they are opposite: `core::space` resolves each direction to the
     /// highest-priority mapping that permits it, and where *no* mapping permits
     /// it the winner is whatever is there, whose own permissions then raise
-    /// [`BusError::Protected`](crate::core::space::BusError::Protected) — the
+    /// [`BusError::Protected`](rsemu_core::space::BusError::Protected) — the
     /// space's `unassigned` policy never gets a say, because the range is not
     /// unassigned. On this board `0xd0000`-`0xdffff` has no ROM socket, so an
     /// option-ROM scan across it took thirty-two bus faults off a machine whose
@@ -526,7 +526,7 @@ impl Registers {
                 // Newly claimed.
                 (None, true) => topo
                     .map_with(
-                        crate::core::space::Mapping::new(
+                        rsemu_core::space::Mapping::new(
                             Arc::clone(&self.windows[ids.len()]),
                             w.base,
                         )
@@ -634,11 +634,11 @@ pub struct Pmc {
     /// a plain edge.
     ///
     /// The edge is cut on *this* side deliberately. `ConfigPorts` may well grow
-    /// a `Weak` fabric handle of its own — [`super::super::super::bus::pci`] is
+    /// a `Weak` fabric handle of its own — [`rsemu_bus::pci`] is
     /// where that decision lives — and if it does, this stops being the thing
     /// that breaks the cycle and goes back to being a filing decision. Either
     /// way the graph is acyclic, which is the property worth holding rather
-    /// than the mechanism. [`crate::dev::q35::mch::Mch`] has the same field for
+    /// than the mechanism. [`crate::q35::mch::Mch`] has the same field for
     /// the same reason; LeakSanitizer found it there first, through the
     /// `q35_chipset` fuzz target.
     ports: Arc<ConfigPorts>,
@@ -656,7 +656,7 @@ impl Pmc {
     ///
     /// Allocation and validation only: the fabric handle is acquired here
     /// because acquiring a host object *is* allocation
-    /// ([`core::hosts`](crate::core::hosts)), and nothing is announced onto it
+    /// ([`core::hosts`](rsemu_core::hosts)), and nothing is announced onto it
     /// until [`realize`](Device::realize).
     ///
     /// # Errors
@@ -667,7 +667,7 @@ impl Pmc {
     pub fn new(props: &Props) -> Result<Pmc> {
         let mut r = props.reader();
         let bus_name = r.or_str("bus", "pci0")?.to_string();
-        let device = r.or_range("device", 0u64, 0..=u64::from(crate::bus::pci::MAX_DEVICE))?;
+        let device = r.or_range("device", 0u64, 0..=u64::from(rsemu_bus::pci::MAX_DEVICE))?;
         let revision = r.or_range("revision", 0u64, 0..=255)?;
         let passthrough = r
             .optional_link("passthrough")?
@@ -705,7 +705,7 @@ impl Pmc {
         let config_region: RegionRef = Arc::new(Region::io(
             "pc.pmc.config",
             CONFIG_PORT_WINDOW_LEN,
-            Arc::clone(&ports) as Arc<dyn crate::core::space::MemOps>,
+            Arc::clone(&ports) as Arc<dyn rsemu_core::space::MemOps>,
         ));
         Ok(Pmc {
             regs: Arc::new(Registers {
@@ -858,7 +858,7 @@ impl Device for Pmc {
     // the blocking guard is `TOPOLOGY` twice and the try-lock cannot succeed —
     // and neither can the retry, because the next configuration access is
     // another cycle through the same space. This is the identical dead end a
-    // q35's ECAM produces for a memory BAR (`crate::dev::q35::mch`), reached
+    // q35's ECAM produces for a memory BAR (`crate::q35::mch`), reached
     // from the other side, and it has the same answer: the retry needs
     // somewhere to land that is not an access at all, and `core::device`'s
     // answer to "act outward once the handler has returned" is the scheduler.
@@ -980,7 +980,7 @@ impl Instance for Pmc {
 /// # Errors
 ///
 /// [`Error::Config`] if the name is claimed.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -989,19 +989,19 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// [`Error::Config`] if the class is bound twice.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(Pmc::new(props)?)))
 }
 
 /// What the validator should know about `pc.pmc`.
 #[must_use]
 pub fn schema() -> ClassSchema {
-    use crate::machine::validate::PropSchema;
+    use rsemu_core::machine::validate::PropSchema;
     ClassSchema::new(CLASS_NAME)
         .prop(PropSchema::new("bus", ValueKind::Str))
         .prop(
             PropSchema::new("device", ValueKind::Uint)
-                .range(0, u64::from(crate::bus::pci::MAX_DEVICE)),
+                .range(0, u64::from(rsemu_bus::pci::MAX_DEVICE)),
         )
         .prop(PropSchema::new("revision", ValueKind::Uint).range(0, 255))
         .prop(PropSchema::new("passthrough", ValueKind::Link))

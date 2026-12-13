@@ -5,7 +5,7 @@
 //!
 //! A q35 board is mostly parts rsemu already has. The two 8259As, the 8254, the
 //! MC146818, the 8042, the two 8237As, the local APIC, the I/O APIC and the
-//! HPET are all in [`crate::dev::pc`] and `machines/q35.machine` instantiates
+//! HPET are all in [`crate`] and `machines/q35.machine` instantiates
 //! them by name, exactly as `machines/pc-at.machine` does. **Nothing in this
 //! module reimplements any of them**, and that is the point of the module
 //! rather than an economy: what makes a q35 a q35 is the *chipset around* those
@@ -31,7 +31,7 @@
 //!
 //! * **Root ports.** A real q35 puts its slots behind ICH9 root ports, which
 //!   are Type 1 (bridge) configuration headers that forward cycles to a
-//!   secondary bus. [`crate::bus::pci`] has no Type 1 header and nothing that
+//!   secondary bus. [`rsemu_bus::pci`] has no Type 1 header and nothing that
 //!   forwards, and its module docs say so. Everything on this board is on bus 0,
 //!   which is a legal PCI Express topology (the root complex's own integrated
 //!   endpoints live there) and is what an enumeration finds. A device that
@@ -74,16 +74,16 @@ pub mod pm;
 
 use alloc::vec::Vec;
 
-use crate::core::error::Result;
-use crate::core::registry::Registry;
-use crate::machine::realize::Bindings;
-use crate::machine::validate::ClassSchema;
+use rsemu_core::error::Result;
+use rsemu_core::machine::realize::Bindings;
+use rsemu_core::machine::validate::ClassSchema;
+use rsemu_core::registry::Registry;
 
 /// Add every class in this module to a registry.
 ///
 /// # Errors
 ///
-/// [`crate::core::Error::Config`] if a name is already claimed.
+/// [`rsemu_core::Error::Config`] if a name is already claimed.
 pub fn register(reg: &mut Registry) -> Result<()> {
     mch::register(reg)?;
     lpc::register(reg)?;
@@ -96,7 +96,7 @@ pub fn register(reg: &mut Registry) -> Result<()> {
 ///
 /// # Errors
 ///
-/// [`crate::core::Error::Config`] if a name is bound twice.
+/// [`rsemu_core::Error::Config`] if a name is bound twice.
 pub fn bind(b: &mut Bindings) -> Result<()> {
     mch::bind(b)?;
     lpc::bind(b)?;

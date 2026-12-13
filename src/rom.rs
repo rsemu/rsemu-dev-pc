@@ -27,14 +27,14 @@
 //! itself into RAM, and the option-ROM checksum walk all touch it. A device that
 //! had written bytes into RAM and gone away could model none of that.
 //!
-//! So this is a [`Region::rom`](crate::core::space::Region::rom): reads come
+//! So this is a [`Region::rom`](rsemu_core::space::Region::rom): reads come
 //! straight from the store, and a write is **ignored, not faulted**. A PC with
 //! no chipset shadow control has ROM in those sockets and a write to ROM does
 //! nothing at all — which is exactly what firmware that probes for shadow RAM
 //! expects to find when there is none.
 //!
 //! The shadow, where there is one, is not this device's: `pc-at` carries a
-//! [`pc.pmc`](super::pmc) host bridge whose PAM registers map main memory over
+//! [`pc.pmc`](https://docs.rs/rsemu-dev-pc/latest/rsemu_dev_pc/pmc/) host bridge whose PAM registers map main memory over
 //! these sockets, per 16 KiB window and separately for reads and for writes.
 //! The socket goes on behaving as a socket underneath it — a cycle the bridge
 //! does not claim still reaches the ROM, and a write it does not claim still
@@ -79,12 +79,12 @@ use alloc::boxed::Box;
 use alloc::format;
 use alloc::sync::Arc;
 
-use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
-use crate::core::error::{Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::space::{Region, RegionRef, RomStore, RomWrite};
-use crate::machine::realize::Instance;
-use crate::machine::validate::{ClassSchema, PropSchema};
+use rsemu_core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
+use rsemu_core::error::{Error, Result};
+use rsemu_core::machine::realize::Instance;
+use rsemu_core::machine::validate::{ClassSchema, PropSchema};
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::space::{Region, RegionRef, RomStore, RomWrite};
 
 /// The class name a machine description writes.
 pub const CLASS_NAME: &str = "pc.rom";
@@ -281,7 +281,7 @@ impl Instance for FirmwareRom {}
 /// # Errors
 ///
 /// [`Error::Config`] if something already claimed the name.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -290,7 +290,7 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// [`Error::Config`] if the class is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(FirmwareRom::new(props)?)))
 }
 

@@ -76,7 +76,7 @@
 //! write-only and reads back zero, as §13.8.3.3 says — and writing
 //! `SLP_TYP = 111b` with `SLP_EN` does **not** switch the machine off. It
 //! cannot: the seam a guest's power request lands on is
-//! [`crate::dev::riscv::syscon`]'s `signals` host object, which is behind a
+//! [`rsemu_dev_platform::riscv::syscon`](https://github.com/rsemu/rsemu-dev-platform/blob/master/src/riscv/syscon.rs)'s `signals` host object, which is behind a
 //! feature this board has nothing to do with. Moving that seam somewhere both
 //! boards can reach — `core::hosts` is the obvious place, beside the character
 //! ports — is a small change to a file this work does not own, and it is the
@@ -97,11 +97,11 @@ use ::core::sync::atomic::{AtomicU64, Ordering};
 use alloc::sync::Arc;
 use alloc::sync::Weak;
 
-use crate::core::error::BusError;
-use crate::core::sched::{AccessKind, LazyHandle};
-use crate::core::space::{AccessConstraints, MemAttrs, MemOps, MemResult};
-use crate::core::sync::{LockRank, Mutex};
-use crate::core::value::{Endian, Width};
+use rsemu_core::error::BusError;
+use rsemu_core::sched::{AccessKind, LazyHandle};
+use rsemu_core::space::{AccessConstraints, MemAttrs, MemOps, MemResult};
+use rsemu_core::sync::{LockRank, Mutex};
+use rsemu_core::value::{Endian, Width};
 
 /// How much I/O space `PMBASE` claims: 128 bytes, on a 128-byte boundary
 /// (§13.1.13).
@@ -209,7 +209,7 @@ pub struct AcpiBlock {
     /// [`LockRank::DEVICE`], released before the SCI pin is driven.
     state: Mutex<State>,
     /// The tick of this block's own clock domain the counter stands at. An
-    /// atomic because [`crate::core::device::Device::current_tick`] may not
+    /// atomic because [`rsemu_core::device::Device::current_tick`] may not
     /// take a lock.
     tick: AtomicU64,
     /// The next tick `TMROF_STS` is due, published for the scheduler. Also
@@ -226,7 +226,7 @@ pub struct AcpiBlock {
     ///
     /// Zero on real silicon, which is what [`AcpiBlock::new`] gives. A board
     /// with no firmware can ask for `SCI_EN` here instead, and
-    /// [`crate::dev::q35::lpc`]'s `sci-en` property is where that is argued.
+    /// [`crate::q35::lpc`]'s `sci-en` property is where that is argued.
     reset_cnt: u32,
 }
 

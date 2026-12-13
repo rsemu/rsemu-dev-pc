@@ -1,15 +1,15 @@
 use super::*;
 #[cfg(feature = "dev-pc-ide")]
-use crate::machine::ClassTable;
-use crate::machine::ResolveOptions;
-use crate::machine::resolve_file;
+use rsemu_core::machine::ClassTable;
+use rsemu_core::machine::ResolveOptions;
+use rsemu_core::machine::resolve_file;
 #[cfg(feature = "dev-pc-ide")]
-use crate::machine::validate::{ClassSchema, ValidateOptions, validate};
+use rsemu_core::machine::validate::{ClassSchema, ValidateOptions, validate};
 // Only the fallback schema below writes these out by hand; with the core
 // compiled in it publishes its own.
-#[cfg(all(feature = "dev-pc-ide", not(feature = "cpu-x86")))]
-use crate::machine::validate::{PortDir, PropSchema};
 use alloc::string::ToString;
+#[cfg(all(feature = "dev-pc-ide", not(feature = "cpu-x86")))]
+use rsemu_core::machine::validate::{PortDir, PropSchema};
 
 /// What the PC board needs from the x86 core.
 ///
@@ -27,7 +27,7 @@ use alloc::string::ToString;
 fn x86_schema() -> ClassSchema {
     #[cfg(feature = "cpu-x86")]
     {
-        crate::cpu::x86::schemas()
+        rsemu_cpu_x86::schemas()
             .into_iter()
             .find(|s| s.class == "cpu.x86")
             .expect("the core publishes both of its class names")
@@ -38,14 +38,11 @@ fn x86_schema() -> ClassSchema {
     #[cfg(not(feature = "cpu-x86"))]
     {
         ClassSchema::new("cpu.x86")
-            .prop(PropSchema::new("model", crate::core::props::ValueKind::Str))
-            .prop(PropSchema::new(
-                "engine",
-                crate::core::props::ValueKind::Str,
-            ))
+            .prop(PropSchema::new("model", rsemu_core::props::ValueKind::Str))
+            .prop(PropSchema::new("engine", rsemu_core::props::ValueKind::Str))
             .prop(PropSchema::new(
                 "iospace",
-                crate::core::props::ValueKind::Str,
+                rsemu_core::props::ValueKind::Str,
             ))
             .port("intr", PortDir::In)
             .port("nmi", PortDir::In)
@@ -57,7 +54,7 @@ fn x86_schema() -> ClassSchema {
 #[cfg(feature = "dev-pc-ide")]
 fn classes() -> ClassTable {
     let mut table = ClassTable::new();
-    for schema in crate::machine::builtin::schemas() {
+    for schema in rsemu_core::machine::builtin::schemas() {
         table.insert(schema);
     }
     for schema in schemas() {

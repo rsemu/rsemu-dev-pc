@@ -1,8 +1,8 @@
 use super::*;
-use crate::core::device::ResetKind;
-use crate::core::state::{MachineShape, Migrations, StateReader, StateWriter};
-use crate::core::wire::{IntAckCycle, IntAckResponse, WireIdAllocator};
-use crate::dev::pc::apic::LocalApic;
+use crate::apic::LocalApic;
+use rsemu_core::device::ResetKind;
+use rsemu_core::state::{MachineShape, Migrations, StateReader, StateWriter};
+use rsemu_core::wire::{IntAckCycle, IntAckResponse, WireIdAllocator};
 
 /// The vector the tests route their line to.
 const VECTOR: u8 = 0x33;
@@ -50,11 +50,11 @@ fn bench() -> Bench {
 /// Run a device's `realize`, which is the only thing that puts it on the
 /// APIC bus. A unit test has no machine to do it.
 fn realize(device: &dyn Device) {
-    let hosts = crate::core::hosts::HostObjects::new();
-    let mut deferred = crate::core::device::Deferred::new();
-    let mut ctx = crate::core::device::RealizeCtx::new(
+    let hosts = rsemu_core::hosts::HostObjects::new();
+    let mut deferred = rsemu_core::device::Deferred::new();
+    let mut ctx = rsemu_core::device::RealizeCtx::new(
         "test",
-        crate::core::space::RequesterId::default(),
+        rsemu_core::space::RequesterId::default(),
         &mut deferred,
         &hosts,
     );
@@ -65,7 +65,7 @@ fn realize(device: &dyn Device) {
 /// The `MemOps` behind a device's named region.
 fn ops(device: &dyn Device, name: &str) -> Arc<dyn MemOps> {
     match device.region(name).expect("the region exists").kind() {
-        crate::core::space::RegionKind::Io(ops) => Arc::clone(ops),
+        rsemu_core::space::RegionKind::Io(ops) => Arc::clone(ops),
         _ => unreachable!("a register block is an I/O region"),
     }
 }

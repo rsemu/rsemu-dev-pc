@@ -7,12 +7,12 @@
 //! `src/dev/ata/disk/tests.rs`.
 
 use super::*;
-use crate::core::sync::{AtomicU32, Ordering};
-use crate::core::wire::{Level, Wire, WireId, WireIdAllocator, WireSink};
-use crate::dev::ata::disk::{
+use alloc::vec::Vec;
+use rsemu_core::sync::{AtomicU32, Ordering};
+use rsemu_core::wire::{Level, Wire, WireId, WireIdAllocator, WireSink};
+use rsemu_dev_storage::ata::disk::{
     self, Identity, Position, SECTOR, ST_DRDY, ST_DRQ, ST_DSC, ST_ERR, default_geometry,
 };
-use alloc::vec::Vec;
 
 // ---------------------------------------------------------------------------
 // rig

@@ -4,9 +4,9 @@ use super::super::vga::{
     EXT_BASE, EXT_BPP, EXT_CONTROL, EXT_CONTROL_LINEAR, EXT_HEIGHT, EXT_KEY, EXT_PITCH, EXT_WIDTH,
 };
 use super::*;
-use crate::core::space::{MemAttrs, MemOps};
-use crate::dev::pc::video::{Video, VramWindow, test_port};
-use crate::host::display::{PixelFormat, Scanout};
+use crate::video::{Video, VramWindow, test_port};
+use rsemu_core::host::display::{PixelFormat, Scanout};
+use rsemu_core::space::{MemAttrs, MemOps};
 
 /// A VGA with four planes and nothing more.
 fn device() -> Video {
@@ -30,7 +30,7 @@ fn gc(video: &Video, index: u8, value: u8) {
 }
 
 fn crtc(video: &Video, index: u8, value: u8) {
-    let port = crate::dev::pc::video::test_crtc_port(video);
+    let port = crate::video::test_crtc_port(video);
     port.write(0, &[index], MemAttrs::DEFAULT)
         .expect("a byte write is legal");
     port.write(1, &[value], MemAttrs::DEFAULT)
@@ -45,7 +45,7 @@ fn attr(video: &Video, index: u8, value: u8) {
     // state, which is how a guest resynchronises it and how this helper
     // knows the write below is an index.
     let mut byte = [0u8; 1];
-    crate::dev::pc::video::test_status_port(video)
+    crate::video::test_status_port(video)
         .read(0, &mut byte, MemAttrs::DEFAULT)
         .expect("a byte read is legal");
     port_write(video, 0x0, index);

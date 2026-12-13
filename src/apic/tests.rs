@@ -1,8 +1,8 @@
 use super::*;
-use crate::core::space::RequesterId;
-use crate::core::state::{MachineShape, Migrations, StateReader, StateWriter};
-use crate::core::sync::{AtomicU32, Ordering as AtomicOrdering};
-use crate::core::wire::{Wire, WireIdAllocator};
+use rsemu_core::space::RequesterId;
+use rsemu_core::state::{MachineShape, Migrations, StateReader, StateWriter};
+use rsemu_core::sync::{AtomicU32, Ordering as AtomicOrdering};
+use rsemu_core::wire::{Wire, WireIdAllocator};
 
 /// A vector a guest would actually use: above the sixteen the architecture
 /// keeps for itself.

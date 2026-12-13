@@ -32,7 +32,7 @@
 //! # What arrives on the character port is scan codes, not text
 //!
 //! The keyboard is fed through the character-device seam
-//! ([`crate::host::chardev`]), and **every byte the host feeds is a raw AT
+//! ([`rsemu_core::host::chardev`]), and **every byte the host feeds is a raw AT
 //! scan code in set 2** — `0x1C` is the `A` key going down and `0xF0 0x1C` is
 //! it coming back up. It is not ASCII, and a byte that happens to be `b'A'`
 //! means the `9` key rather than the letter.
@@ -74,18 +74,18 @@ use alloc::collections::VecDeque;
 use alloc::string::{String, ToString};
 use alloc::sync::Arc;
 
-use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
-use crate::core::error::{BusError, Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::sched::{Budget, Consumed};
-use crate::core::space::{AccessConstraints, MemAttrs, MemOps, MemResult, Region, RegionRef};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{LockRank, Mutex};
-use crate::core::value::{Endian, Width};
-use crate::core::wire::{Level, WireSource};
-use crate::host::chardev::{CharDevice, ports};
-use crate::machine::realize::Instance;
-use crate::machine::validate::ClassSchema;
+use rsemu_core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
+use rsemu_core::error::{BusError, Error, Result};
+use rsemu_core::host::chardev::{CharDevice, ports};
+use rsemu_core::machine::realize::Instance;
+use rsemu_core::machine::validate::ClassSchema;
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::sched::{Budget, Consumed};
+use rsemu_core::space::{AccessConstraints, MemAttrs, MemOps, MemResult, Region, RegionRef};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{LockRank, Mutex};
+use rsemu_core::value::{Endian, Width};
+use rsemu_core::wire::{Level, WireSource};
 
 /// The class name a machine description writes.
 pub const CLASS_NAME: &str = "pc.kbc";
@@ -969,7 +969,7 @@ impl Kbc8042 {
     #[must_use]
     pub fn default_device() -> Kbc8042 {
         Kbc8042::with_port(
-            Arc::new(crate::host::chardev::CharPort::new()),
+            Arc::new(rsemu_core::host::chardev::CharPort::new()),
             String::from(DEFAULT_PORT),
         )
     }
@@ -1235,7 +1235,7 @@ impl Instance for Kbc8042 {}
 /// # Errors
 ///
 /// [`Error::Config`] if the name is claimed.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -1244,14 +1244,14 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// [`Error::Config`] if the class is bound twice.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(Kbc8042::new(props)?)))
 }
 
 /// What the validator should know about `pc.kbc`.
 #[must_use]
 pub fn schema() -> ClassSchema {
-    use crate::machine::validate::{PortDir, PropSchema};
+    use rsemu_core::machine::validate::{PortDir, PropSchema};
     ClassSchema::new(CLASS_NAME)
         .prop(PropSchema::new("port", ValueKind::Str))
         .region("")

@@ -28,7 +28,7 @@
 //!
 //! # Extended configuration space, and why zeroes are the right answer
 //!
-//! [`crate::bus::pci`] models 256 bytes per function and says so:
+//! [`rsemu_bus::pci`] models 256 bytes per function and says so:
 //! `CONFIG_SPACE_LEN` is `0x100`. This module decodes the full 4 KiB anyway and
 //! answers **zero** above `0xff`, which is not a stub — it is what a conforming
 //! function with no extended capabilities looks like. The PCI Express Base
@@ -42,7 +42,7 @@
 //! abort** returns (*PCI Local Bus Specification* Rev 2.1 §3.7.4.1), and a
 //! function that answered ones for its own unimplemented registers would be
 //! indistinguishable from an empty slot. That distinction is already
-//! [`PciFunction`](crate::bus::pci::PciFunction)'s contract; this window keeps
+//! [`PciFunction`](rsemu_bus::pci::PciFunction)'s contract; this window keeps
 //! it.
 //!
 //! When a function in this tree grows a real extended capability, the seam is
@@ -53,7 +53,7 @@
 //!
 //! A debug **read** is forwarded, with the flag, and is genuinely safe — which
 //! is a real difference from
-//! [`ConfigPorts`](crate::bus::pci::ConfigPorts), where a debugger cannot even
+//! [`ConfigPorts`](rsemu_bus::pci::ConfigPorts), where a debugger cannot even
 //! read, because reaching a register there means writing the `CONFADD` latch
 //! first and that moves the guest's own next access. ECAM carries the whole
 //! address in the address, so there is no latch to disturb: a debugger's memory
@@ -76,10 +76,10 @@
 
 use alloc::sync::{Arc, Weak};
 
-use crate::bus::pci::{Bdf, CONFIG_SPACE_LEN, PciBus};
-use crate::core::error::BusError;
-use crate::core::space::{AccessConstraints, MemAttrs, MemOps, MemResult};
-use crate::core::value::{Endian, Width};
+use rsemu_bus::pci::{Bdf, CONFIG_SPACE_LEN, PciBus};
+use rsemu_core::error::BusError;
+use rsemu_core::space::{AccessConstraints, MemAttrs, MemOps, MemResult};
+use rsemu_core::value::{Endian, Width};
 
 /// How much of the window one function occupies: 4 KiB (§5.1.16).
 pub const FUNCTION_STRIDE: u64 = 4096;
@@ -111,14 +111,14 @@ pub fn window_len(length: u8) -> Option<u64> {
 ///
 /// Holds nothing but the fabric: the address carries everything else, which is
 /// the whole difference between this and
-/// [`ConfigPorts`](crate::bus::pci::ConfigPorts). There is no latch, so there
+/// [`ConfigPorts`](rsemu_bus::pci::ConfigPorts). There is no latch, so there
 /// is no lock, so there is nothing for the re-entrancy contract to be about — a
 /// configuration write that retopologises an address space finds this object
 /// holding no state at all.
 ///
 /// # The fabric is held **weakly**, and it has to be
 ///
-/// This window is a [`Region`](crate::core::space::Region)'s
+/// This window is a [`Region`](rsemu_core::space::Region)'s
 /// [`MemOps`], and the region belongs to the host bridge —
 /// which is itself a function *on this fabric*. A strong handle here would
 /// close the loop `bridge → region → window → fabric → bridge`, and an `Arc`

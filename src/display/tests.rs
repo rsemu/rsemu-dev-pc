@@ -1,16 +1,16 @@
 use super::capture;
-use crate::host::display::{Scanout, Surface};
+use rsemu_core::host::display::{Scanout, Surface};
 
 /// The PC family composed alone, in the shape of the umbrella's
 /// `machine::catalog` free functions these tests were written against: the
 /// adapter's tests name the family they need (`docs/split/design.md` §2.5).
 mod catalog {
-    use crate::core::{Registry, Result};
-    use crate::machine::{Bindings, Catalog, ClassTable};
+    use rsemu_core::machine::{Bindings, Catalog, ClassTable};
+    use rsemu_core::{Registry, Result};
 
     fn family() -> Catalog {
         let mut c = Catalog::new();
-        crate::dev::pc::register(&mut c).expect("the PC family composes");
+        crate::register(&mut c).expect("the PC family composes");
         c
     }
 
@@ -29,7 +29,7 @@ mod catalog {
 
 #[test]
 fn an_intercepted_binding_hands_the_host_a_picture() {
-    let mut options = crate::machine::BuildOptions::new()
+    let mut options = rsemu_core::machine::BuildOptions::new()
         .with_classes(catalog::classes())
         .with_bindings(catalog::bindings().expect("this build's bindings"));
     assert!(
@@ -38,7 +38,7 @@ fn an_intercepted_binding_hands_the_host_a_picture() {
     );
     capture::install(&mut options).expect("the capture table is this build's");
     let registry = catalog::registry().expect("this build's registry");
-    let machine = crate::machine::build(
+    let machine = rsemu_core::machine::build(
         "one-adapter.machine",
         r#"
             machine "one-adapter" {
@@ -69,15 +69,15 @@ fn an_intercepted_binding_hands_the_host_a_picture() {
 /// the rate, and the rate is the clock forest's own answer.
 #[test]
 fn the_host_follows_a_mode_change_in_shape_and_in_period() {
-    use crate::core::space::MemAttrs;
-    use crate::core::value::Width;
+    use rsemu_core::space::MemAttrs;
+    use rsemu_core::value::Width;
 
-    let mut options = crate::machine::BuildOptions::new()
+    let mut options = rsemu_core::machine::BuildOptions::new()
         .with_classes(catalog::classes())
         .with_bindings(catalog::bindings().expect("this build's bindings"));
     capture::install(&mut options).expect("the capture table is this build's");
     let registry = catalog::registry().expect("this build's registry");
-    let machine = crate::machine::build(
+    let machine = rsemu_core::machine::build(
         "vga-adapter.machine",
         r#"
             machine "vga-adapter" {
@@ -135,7 +135,7 @@ fn the_host_follows_a_mode_change_in_shape_and_in_period() {
         100 * 525 * 9_000_000_000 / 28_322_000,
         "and so did the period: 525 lines at the same line rate"
     );
-    let mut surface = Surface::new(crate::host::display::PixelFormat::RGBA8888, 1, 1);
+    let mut surface = Surface::new(rsemu_core::host::display::PixelFormat::RGBA8888, 1, 1);
     scanout.capture(&mut surface);
     assert_eq!(
         (surface.width(), surface.height()),

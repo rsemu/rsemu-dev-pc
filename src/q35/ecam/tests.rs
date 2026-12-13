@@ -1,6 +1,6 @@
 use super::*;
-use crate::bus::pci::{ConfigSpace, PciFunction, config};
-use crate::core::sync::{LockRank, Mutex};
+use rsemu_bus::pci::{ConfigSpace, PciFunction, config};
+use rsemu_core::sync::{LockRank, Mutex};
 
 /// A function that answers with a fixed vendor and device id.
 #[derive(Debug)]

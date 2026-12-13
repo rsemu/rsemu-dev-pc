@@ -13,7 +13,7 @@
 //!
 //! **rsemu already has those functional units.** The two 8259As, the 8254, the
 //! MC146818, the 8042, the two 8237As, the local and I/O APICs and the HPET are
-//! all in [`crate::dev::pc`], they are all separate objects in a machine
+//! all in [`crate`], they are all separate objects in a machine
 //! description, and `machines/q35.machine` wires them exactly as
 //! `machines/pc-at.machine` does. Re-implementing them behind this function
 //! would be describing the same silicon twice.
@@ -29,7 +29,7 @@
 //!
 //!    Where the eight inputs come from is worth being precise about, because
 //!    they come from two places. Four of them are the **fabric's own interrupt
-//!    nets**: a function drives its `INTA#`-`INTD#` pin, [`crate::bus::pci`]
+//!    nets**: a function drives its `INTA#`-`INTD#` pin, [`rsemu_bus::pci`]
 //!    swizzles it by device number onto one of four nets, and this function
 //!    registers as that fabric's [`IntxSink`] — which is what `bus = "pci0"` on
 //!    this object means, and why a q35 board needs no wire between a card and
@@ -121,14 +121,14 @@
 //!
 //! The `SCI` is therefore **five output pins**, at most one of them high, and
 //! the register picks which. That is the same shape
-//! [`crate::dev::pc::imcr`] uses for the same reason — the unselected pin is
+//! [`crate::imcr`] uses for the same reason — the unselected pin is
 //! driven *low* rather than left alone, or switching the selection with the SCI
 //! asserted would strand a level high for ever.
 //!
 //! # Moving the ACPI window from inside a configuration write
 //!
 //! `PMBASE` and `ACPI_EN` move a window in the **I/O** space, and
-//! [`crate::bus::pci::bar`] documents that as the one case the order-exempt
+//! [`rsemu_bus::pci::bar`] documents that as the one case the order-exempt
 //! try-lock cannot serve — *when the configuration cycle also travels through
 //! the I/O space*, which through `0xcf8`/`0xcfc` it does.
 //!
@@ -169,20 +169,20 @@ use alloc::string::{String, ToString};
 use alloc::sync::{Arc, Weak};
 use alloc::vec::Vec;
 
-use crate::bus::pci::{Bdf, ConfigSpace, INTX_LINES, IntxSink, PciBus, PciFunction, buses, config};
-use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
-use crate::core::props::{Props, Value, ValueKind};
-use crate::core::sched::LazyHandle;
-use crate::core::space::{
+use rsemu_bus::pci::{Bdf, ConfigSpace, INTX_LINES, IntxSink, PciBus, PciFunction, buses, config};
+use rsemu_core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
+use rsemu_core::machine::SinkPin;
+use rsemu_core::machine::realize::{BindCtx, Instance};
+use rsemu_core::machine::validate::{ClassSchema, PortDir, PropSchema};
+use rsemu_core::props::{Props, Value, ValueKind};
+use rsemu_core::sched::LazyHandle;
+use rsemu_core::space::{
     AddressSpace, Mapping, MappingId, MemAttrs, MemOps, Perms, Region, RegionRef,
 };
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{LockRank, Mutex};
-use crate::core::wire::{FanIn, Level, Resolve, WireId, WireSink, WireSource};
-use crate::core::{Error, Result};
-use crate::machine::SinkPin;
-use crate::machine::realize::{BindCtx, Instance};
-use crate::machine::validate::{ClassSchema, PortDir, PropSchema};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{LockRank, Mutex};
+use rsemu_core::wire::{FanIn, Level, Resolve, WireId, WireSink, WireSource};
+use rsemu_core::{Error, Result};
 
 use super::pm::{self, AcpiBlock, SciSink};
 
@@ -484,7 +484,7 @@ impl Registers {
     /// The level each SCI output should be at, in [`SCI_LINES`] order.
     ///
     /// At most one is high: the unselected ones are driven **low** rather than
-    /// left alone, for the reason [`crate::dev::pc::imcr`] gives.
+    /// left alone, for the reason [`crate::imcr`] gives.
     fn sci_levels(&self) -> [Level; SCI_LINES.len()] {
         let selected = sci_irq(self.config.lock().byte(ACPI_CNTL) & SCI_IRQ_SEL);
         let asserted = self.acpi.sci_asserted();
@@ -749,7 +749,7 @@ impl Lpc {
         let device = r.or_range(
             "device",
             u64::from(LPC_DEVICE),
-            0..=u64::from(crate::bus::pci::MAX_DEVICE),
+            0..=u64::from(rsemu_bus::pci::MAX_DEVICE),
         )?;
         // Required, and the module docs say why: §13.1.2 defers the value to a
         // Specification Update this work could not obtain, so the number is the
@@ -1215,7 +1215,7 @@ impl Instance for Lpc {
 /// # Errors
 ///
 /// [`Error::Config`] if the name is claimed.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -1224,7 +1224,7 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// [`Error::Config`] if the class is bound twice.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(Lpc::new(props)?)))
 }
 
@@ -1235,7 +1235,7 @@ pub fn schema() -> ClassSchema {
         .prop(PropSchema::new("bus", ValueKind::Str))
         .prop(
             PropSchema::new("device", ValueKind::Uint)
-                .range(0, u64::from(crate::bus::pci::MAX_DEVICE)),
+                .range(0, u64::from(rsemu_bus::pci::MAX_DEVICE)),
         )
         .prop(PropSchema::new("device-id", ValueKind::Uint).range(0, 0xffff))
         .prop(PropSchema::new("revision", ValueKind::Uint).range(0, 255))

@@ -13,7 +13,7 @@
 //!    that enumerates the bus finds a host bridge and knows what board it is
 //!    on.
 //! 2. It **shadows the BIOS** through seven PAM registers, exactly as
-//!    [`crate::dev::pc::pmc`] does for the 440FX — with the registers at
+//!    [`crate::pmc`] does for the 440FX — with the registers at
 //!    different offsets and the segment table identical.
 //! 3. It **publishes ECAM**: `PCIEXBAR` names a window of *memory* in which
 //!    the address is the configuration address, which is how software reaches
@@ -62,7 +62,7 @@
 //! > 11 = Normal DRAM Operation: All reads and writes are serviced by DRAM.
 //!
 //! That is bit-for-bit the 440FX's encoding at a different address, so the
-//! mechanism [`crate::dev::pc::pmc`] documents at length is not re-argued here:
+//! mechanism [`crate::pmc`] documents at length is not re-argued here:
 //! a window is one mapping of this device's own DRAM at priority 1 over
 //! whatever the board decodes underneath, three [`Perms`] values plus **no
 //! mapping at all** for *Disabled*. `pmc`'s module docs carry the argument for
@@ -103,7 +103,7 @@
 //!
 //! # Moving the ECAM window from inside a configuration write
 //!
-//! Exactly the problem [`crate::bus::pci::bar`] solves for a BAR, and the same
+//! Exactly the problem [`rsemu_bus::pci::bar`] solves for a BAR, and the same
 //! answer: [`AddressSpace::try_topology`], which is order-exempt by
 //! construction, plus a `stale` flag re-applied at the next configuration
 //! access. It differs from a BAR in one respect worth naming and it is a
@@ -126,7 +126,7 @@
 //! memory space and every retry fails for the same reason the first attempt
 //! did. A 440FX's *memory* windows never met this, because its one route to
 //! configuration space is in the other space — though its I/O windows meet it
-//! every time, which is why [`crate::dev::pc::pmc`] has grown the same clock
+//! every time, which is why [`crate::pmc`] has grown the same clock
 //! domain for the same reason. So this bridge takes a **clock
 //! domain** and asks the scheduler for the next tick while — and only while —
 //! something is owed; `Device::advance_to` runs from the run loop with no
@@ -135,7 +135,7 @@
 //!
 //! ## And the same service for every function on the fabric
 //!
-//! That paragraph used to end by saying [`crate::bus::pci::bar`] never met the
+//! That paragraph used to end by saying [`rsemu_bus::pci::bar`] never met the
 //! problem. It does — the argument above is about *any* mapping moved by a
 //! configuration write, and a base address register is one. A BAR programmed
 //! through ECAM never decoded at all: the function answered its configuration
@@ -143,11 +143,11 @@
 //! stood between this board and a UEFI-booted operating system.
 //!
 //! So the bridge drains the whole fabric, not only its own registers.
-//! [`PciBus::settle`](crate::bus::pci::PciBus::settle) is the sweep and
-//! [`PciBus::retopology_owed`](crate::bus::pci::PciBus::retopology_owed) is the
+//! [`PciBus::settle`](rsemu_bus::pci::PciBus::settle) is the sweep and
+//! [`PciBus::retopology_owed`](rsemu_bus::pci::PciBus::retopology_owed) is the
 //! lock-free flag that says whether it is worth running; this device is what
 //! calls them, because it is the one object on the board that both knows every
-//! function and holds a clock domain. [`crate::dev::pc::pmc`] does the same for
+//! function and holds a clock domain. [`crate::pmc`] does the same for
 //! a 440FX board, where the kinds swap over: a memory window placed through
 //! `0xcfc` is placed at once and an **I/O** window placed through `0xcfc` is
 //! always deferred, because that is the space the write is travelling through.
@@ -175,7 +175,7 @@
 //!
 //! No emulator source was consulted (`CLAUDE.md`, provenance).
 //!
-//! [`AddressSpace::try_topology`]: crate::core::space::AddressSpace::try_topology
+//! [`AddressSpace::try_topology`]: rsemu_core::space::AddressSpace::try_topology
 
 use ::core::fmt;
 use ::core::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -184,19 +184,19 @@ use alloc::string::{String, ToString};
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use crate::bus::pci::{
+use rsemu_bus::pci::{
     Bdf, CONFIG_PORT_WINDOW_LEN, ConfigPorts, ConfigSpace, PciBus, PciFunction, buses, config,
 };
-use crate::core::device::{Device, DeviceClass, ExportId, PropertySpec, RealizeCtx, ResetKind};
-use crate::core::sched::LazyHandle;
-use crate::core::space::{
+use rsemu_core::device::{Device, DeviceClass, ExportId, PropertySpec, RealizeCtx, ResetKind};
+use rsemu_core::machine::realize::{BindCtx, Instance};
+use rsemu_core::machine::validate::ClassSchema;
+use rsemu_core::sched::LazyHandle;
+use rsemu_core::space::{
     AddressSpace, Mapping, MappingId, MemAttrs, MemOps, Perms, RamStore, Region, RegionRef,
 };
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{LockRank, Mutex};
-use crate::core::{Error, Result};
-use crate::machine::realize::{BindCtx, Instance};
-use crate::machine::validate::ClassSchema;
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{LockRank, Mutex};
+use rsemu_core::{Error, Result};
 
 use super::ecam::{self, Ecam};
 
@@ -220,7 +220,7 @@ pub const SHADOW_LEN: u64 = 0x0004_0000;
 
 /// The priority the shadow DRAM is mapped at, one above the board's own decode.
 ///
-/// The same number [`crate::dev::pc::pmc`] uses, for the same reason: a PAM
+/// The same number [`crate::pmc`] uses, for the same reason: a PAM
 /// window sits over the ROM socket the machine file put there and falls through
 /// to it wherever [`Perms`] says the bridge does not claim the cycle.
 const SHADOW_PRIORITY: i32 = 1;
@@ -356,14 +356,14 @@ struct Registers {
     /// state: never serialized, and a load re-applies unconditionally.
     ///
     /// An atomic rather than a [`Mutex`], because
-    /// [`Device::next_event_tick`](crate::core::device::Device::next_event_tick)
+    /// [`Device::next_event_tick`](rsemu_core::device::Device::next_event_tick)
     /// reads it and may not take a lock.
     stale: AtomicBool,
     /// The tick of this bridge's own clock domain it has been advanced to.
     ///
     /// The bridge does not *count* anything. This exists so that a stale
     /// retopology has a moment with no access in flight to happen in — see
-    /// [`Device::advance_to`](crate::core::device::Device::advance_to) below.
+    /// [`Device::advance_to`](rsemu_core::device::Device::advance_to) below.
     tick: AtomicU64,
 }
 
@@ -684,10 +684,10 @@ impl Mch {
     /// number outside 0-31, or an identification or revision outside its
     /// width; [`Error::Config`] if the `bus` name is already open as something
     /// else, or if `ecam` names a base that is not aligned to a window.
-    pub fn new(props: &crate::core::props::Props) -> Result<Mch> {
+    pub fn new(props: &rsemu_core::props::Props) -> Result<Mch> {
         let mut r = props.reader();
         let bus_name = r.or_str("bus", "pci0")?.to_string();
-        let device = r.or_range("device", 0u64, 0..=u64::from(crate::bus::pci::MAX_DEVICE))?;
+        let device = r.or_range("device", 0u64, 0..=u64::from(rsemu_bus::pci::MAX_DEVICE))?;
         let device_id = r.or_range("device-id", u64::from(DEVICE_ID_82Q35), 0..=0xffff)?;
         let revision = r.or_range("revision", 0u64, 0..=255)?;
         let ecam_base = r.or_size("ecam", 0)?;
@@ -850,31 +850,31 @@ pub static CLASS: DeviceClass = DeviceClass {
     properties: &[
         PropertySpec {
             name: "bus",
-            kind: crate::core::props::ValueKind::Str,
+            kind: rsemu_core::props::ValueKind::Str,
             required: false,
             summary: "the PCI fabric this bridge is the root of (default `pci0`)",
         },
         PropertySpec {
             name: "device",
-            kind: crate::core::props::ValueKind::Uint,
+            kind: rsemu_core::props::ValueKind::Uint,
             required: false,
             summary: "the device number it answers at on bus 0 (default 0, which is the part's own)",
         },
         PropertySpec {
             name: "device-id",
-            kind: crate::core::props::ValueKind::Uint,
+            kind: rsemu_core::props::ValueKind::Uint,
             required: false,
             summary: "the device identification (default 0x29b0, the 82Q35 GMCH — datasheet §5.1.2)",
         },
         PropertySpec {
             name: "revision",
-            kind: crate::core::props::ValueKind::Uint,
+            kind: rsemu_core::props::ValueKind::Uint,
             required: false,
             summary: "the revision identification byte (default 0)",
         },
         PropertySpec {
             name: "ecam",
-            kind: crate::core::props::ValueKind::Size,
+            kind: rsemu_core::props::ValueKind::Size,
             required: false,
             summary: "where PCIEXBAR comes out of reset pointing, enabled — a stand-in for the \
                       firmware initialisation this board does not have; 0 is the datasheet's own \
@@ -882,7 +882,7 @@ pub static CLASS: DeviceClass = DeviceClass {
         },
         PropertySpec {
             name: "passthrough",
-            kind: crate::core::props::ValueKind::Link,
+            kind: rsemu_core::props::ValueKind::Link,
             required: false,
             summary: "the sibling whose own decode lives inside CONFADD's four bytes at 0xcf8",
         },
@@ -1051,8 +1051,8 @@ impl Instance for Mch {
         // access, and the byte at 0xcf9 belongs to the south bridge.
         let wanted = self.passthrough.lock().clone();
         if let Some(path) = wanted {
-            let handle = ctx
-                .export_as::<crate::dev::pc::PortPassthrough>(&path, ExportId::PORT_PASSTHROUGH)?;
+            let handle =
+                ctx.export_as::<crate::PortPassthrough>(&path, ExportId::PORT_PASSTHROUGH)?;
             self.ports.set_passthrough(Arc::clone(handle.ops()));
         }
         Ok(())
@@ -1064,7 +1064,7 @@ impl Instance for Mch {
 /// # Errors
 ///
 /// [`Error::Config`] if the name is claimed.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -1073,20 +1073,20 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// [`Error::Config`] if the class is bound twice.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(Mch::new(props)?)))
 }
 
 /// What the validator should know about `q35.mch`.
 #[must_use]
 pub fn schema() -> ClassSchema {
-    use crate::core::props::ValueKind;
-    use crate::machine::validate::PropSchema;
+    use rsemu_core::machine::validate::PropSchema;
+    use rsemu_core::props::ValueKind;
     ClassSchema::new(CLASS_NAME)
         .prop(PropSchema::new("bus", ValueKind::Str))
         .prop(
             PropSchema::new("device", ValueKind::Uint)
-                .range(0, u64::from(crate::bus::pci::MAX_DEVICE)),
+                .range(0, u64::from(rsemu_bus::pci::MAX_DEVICE)),
         )
         .prop(PropSchema::new("device-id", ValueKind::Uint).range(0, 0xffff))
         .prop(PropSchema::new("revision", ValueKind::Uint).range(0, 255))

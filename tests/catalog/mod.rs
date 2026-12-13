@@ -1,10 +1,4 @@
-//! The catalog these tests read, narrowed to this crate.
-//!
-//! In rsemu the tests called `rsemu::machine::catalog`'s free functions,
-//! which compose every family in the build. Here the same calls answer from a
-//! catalog holding only `rsemu_dev_pc::register` (and, through it, the
-//! families its boards name) and the x86 core's, so each test reads as it did
-//! there.
+//! Compose the families used by these integration tests.
 //!
 //! Each test file includes this module and uses only some of it.
 #![allow(dead_code)]

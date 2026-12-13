@@ -494,7 +494,7 @@ machine "pc-at" {
   # looks.
   #
   # `bios` is the one slot with a default, and the default is ours:
-  # `rsemu::fw::pcbios::image()` is 64 KiB, so it lands in the top half of this
+  # `rsemu_fw_pcbios::pcbios::image()` is 64 KiB, so it lands in the top half of this
   # 128 KiB socket with its reset vector at 0xffff0 and at 0xfffffff0 through
   # the alias below. Anything the user binds displaces it.
   #

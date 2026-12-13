@@ -5,7 +5,7 @@
 
 // Every board is optional; a build with none still compiles this module.
 #[allow(unused_imports)]
-use crate::machine::{BuiltinImage, Catalog, CatalogEntry};
+use rsemu_core::machine::{BuiltinImage, Catalog, CatalogEntry};
 
 /// A minimal PCI board with a Serial ATA host bus adapter on it, when this
 /// build has one.
@@ -156,7 +156,7 @@ pub static Q35: CatalogEntry = CatalogEntry {
 /// and they cannot be one board: `x86.linuxboot` maps its reset stub at the top
 /// of the address space, which is exactly where the firmware socket is. This is
 /// the third — the ICH9, the (G)MCH with its ECAM window, the APICs, the HPET
-/// and the generated ACPI tables, entered by `crate::dev::linuxboot`, with an
+/// and the generated ACPI tables, entered by `rsemu_dev_platform::linuxboot`, with an
 /// **NVM Express controller** on the PCI bus for the kernel to find a disk on.
 ///
 /// **No firmware is shipped and none can be**: a `bzImage` bound to the
@@ -204,7 +204,7 @@ pub static Q35_LINUX_SMP: CatalogEntry = CatalogEntry {
 /// of the address space so that the last sixteen bytes of the code bank are the
 /// reset vector. That is the layout a split UEFI build — an OVMF `_CODE.fd`
 /// beside its `_VARS.fd` — is compiled for, and it is the same arrangement
-/// [`RISCV_VIRT`](crate::dev::platform::machines::RISCV_VIRT) already boots EDK
+/// [`RISCV_VIRT`](https://github.com/rsemu/rsemu-dev-platform/blob/master/src/machines.rs) already boots EDK
 /// II from one architecture over.
 ///
 /// An **NVM Express controller** at `00:04.0` is the third slot: what a UEFI
@@ -240,7 +240,7 @@ pub static Q35_UEFI: CatalogEntry = CatalogEntry {
 ///
 /// No firmware, no boot loader, no disk: a `bzImage` bound to the `kernel`
 /// slot is written into memory and entered at its own 32-bit entry point
-/// (`crate::dev::linuxboot`), which is the shortest path from power-on to a
+/// (`rsemu_dev_platform::linuxboot`), which is the shortest path from power-on to a
 /// modern kernel's own console output and therefore the shortest path to
 /// finding out what `ROADMAP.md` phase 6b's core still cannot do.
 ///
@@ -261,7 +261,7 @@ pub static PC64: CatalogEntry = CatalogEntry {
 /// A synthetic board rather than a product: RAM, a PCI host bridge for the
 /// configuration ports, an 8259A for the completion interrupt, a VGA, an
 /// `usb.xhci-pci` and a `usb.mouse` in its root port. It exists because
-/// [`host::input::mouse::capture`](crate::host::input::mouse::capture) could
+/// [`rsemu_dev_usb::hid::pointer::capture`](https://github.com/rsemu/rsemu-dev-usb/blob/master/src/hid/pointer.rs) could
 /// turn a VNC PointerEvent into a HID boot report and had nowhere to send it:
 /// every board with a display was a PC, no USB controller had a PCI attachment,
 /// and joining them was therefore not a machine-file edit. Here a driver
@@ -282,7 +282,8 @@ pub static XHCI_PCI_MINI: CatalogEntry = CatalogEntry {
 /// shipped board's when the firmware cannot read that description.
 #[cfg(all(feature = "fw-pcbios", feature = "machine-pc-at"))]
 fn pcbios_image(file: &str, text: &str) -> alloc::vec::Vec<u8> {
-    crate::fw::pcbios::image_for_machine(file, text).unwrap_or_else(|_| crate::fw::pcbios::image())
+    rsemu_fw_pcbios::pcbios::image_for_machine(file, text)
+        .unwrap_or_else(|_| rsemu_fw_pcbios::pcbios::image())
 }
 
 /// Add this family's boards, chip templates and built-in images to `c`, and
@@ -293,71 +294,71 @@ fn pcbios_image(file: &str, text: &str) -> alloc::vec::Vec<u8> {
 /// If a board or template of the same name and different text is already in
 /// the catalog, or registering a family fails.
 #[allow(unused_variables)]
-pub(crate) fn register(c: &mut Catalog) -> crate::core::Result<()> {
+pub(crate) fn register(c: &mut Catalog) -> rsemu_core::Result<()> {
     #[cfg(feature = "machine-ahci-mini")]
     {
-        crate::dev::storage::register(c)?;
+        rsemu_dev_storage::register(c)?;
         c.add_machine(&AHCI_MINI)?;
     }
     #[cfg(feature = "machine-nvme-mini")]
     {
-        crate::dev::storage::register(c)?;
+        rsemu_dev_storage::register(c)?;
         c.add_machine(&NVME_MINI)?;
     }
     #[cfg(feature = "machine-pc-at")]
     {
-        crate::cpu::x86::register(c)?;
-        crate::dev::storage::register(c)?;
+        rsemu_cpu_x86::register(c)?;
+        rsemu_dev_storage::register(c)?;
         c.add_machine(&PC_AT)?;
     }
     #[cfg(feature = "machine-pc-at-smp")]
     {
-        crate::cpu::x86::register(c)?;
-        crate::dev::storage::register(c)?;
+        rsemu_cpu_x86::register(c)?;
+        rsemu_dev_storage::register(c)?;
         c.add_machine(&PC_AT_SMP)?;
     }
     #[cfg(feature = "machine-pc-apic")]
     {
-        crate::cpu::x86::register(c)?;
+        rsemu_cpu_x86::register(c)?;
         c.add_machine(&PC_APIC)?;
     }
     #[cfg(feature = "machine-q35")]
     {
-        crate::cpu::x86::register(c)?;
-        crate::dev::platform::register(c)?;
-        crate::dev::storage::register(c)?;
+        rsemu_cpu_x86::register(c)?;
+        rsemu_dev_platform::register(c)?;
+        rsemu_dev_storage::register(c)?;
         c.add_machine(&Q35)?;
     }
     #[cfg(feature = "machine-q35-linux")]
     {
-        crate::cpu::x86::register(c)?;
-        crate::dev::platform::register(c)?;
-        crate::dev::storage::register(c)?;
+        rsemu_cpu_x86::register(c)?;
+        rsemu_dev_platform::register(c)?;
+        rsemu_dev_storage::register(c)?;
         c.add_machine(&Q35_LINUX)?;
     }
     #[cfg(feature = "machine-q35-linux-smp")]
     {
-        crate::cpu::x86::register(c)?;
-        crate::dev::platform::register(c)?;
-        crate::dev::storage::register(c)?;
+        rsemu_cpu_x86::register(c)?;
+        rsemu_dev_platform::register(c)?;
+        rsemu_dev_storage::register(c)?;
         c.add_machine(&Q35_LINUX_SMP)?;
     }
     #[cfg(feature = "machine-q35-uefi")]
     {
-        crate::cpu::x86::register(c)?;
-        crate::dev::platform::register(c)?;
-        crate::dev::storage::register(c)?;
+        rsemu_cpu_x86::register(c)?;
+        rsemu_dev_platform::register(c)?;
+        rsemu_dev_storage::register(c)?;
         c.add_machine(&Q35_UEFI)?;
     }
     #[cfg(feature = "machine-pc64")]
     {
-        crate::cpu::x86::register(c)?;
-        crate::dev::platform::register(c)?;
+        rsemu_cpu_x86::register(c)?;
+        rsemu_dev_platform::register(c)?;
         c.add_machine(&PC64)?;
     }
     #[cfg(feature = "machine-xhci-pci-mini")]
     {
-        crate::dev::usb::register(c)?;
+        rsemu_dev_usb::register(c)?;
         c.add_machine(&XHCI_PCI_MINI)?;
     }
     // `pc-at-smp` is `pc-at` with a second processor, which is the board
@@ -369,7 +370,7 @@ pub(crate) fn register(c: &mut Catalog) -> crate::core::Result<()> {
     for board in ["pc-at", "pc-at-smp"] {
         c.add_generated_firmware(
             board,
-            crate::machine::GeneratedFirmware::new("bios", pcbios_image),
+            rsemu_core::machine::GeneratedFirmware::new("bios", pcbios_image),
         );
     }
     Ok(())

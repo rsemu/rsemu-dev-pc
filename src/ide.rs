@@ -6,7 +6,7 @@
 //! drive electronics*: the controller that was a card in a PC/XT moved onto the
 //! drive in 1986, and what stayed behind is a pair of chip selects, a
 //! bidirectional buffer on sixteen data lines, and one wire to an 8259A. The
-//! drive itself is [`crate::dev::ata::disk`], it is a separate object in a
+//! drive itself is [`rsemu_dev_storage::ata::disk`], it is a separate object in a
 //! machine description, and it does not know this file exists.
 //!
 //! The falsifiable form of the split, which is the point of stating it:
@@ -110,18 +110,18 @@ use alloc::boxed::Box;
 use alloc::string::{String, ToString};
 use alloc::sync::Arc;
 
-use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
-use crate::core::error::{BusError, Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::space::{AccessConstraints, MemAttrs, MemOps, MemResult, Region, RegionRef};
-use crate::core::sync::{LockRank, Mutex};
-use crate::core::value::{Endian, Width};
-use crate::core::wire::{Level, WireSource};
-use crate::dev::ata::bays::{self, Bay};
-use crate::dev::ata::disk::AtaDisk;
-use crate::dev::ata::{AtaDevice, Reg};
-use crate::machine::realize::Instance;
-use crate::machine::validate::{ClassSchema, PortDir, PropSchema};
+use rsemu_core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
+use rsemu_core::error::{BusError, Error, Result};
+use rsemu_core::machine::realize::Instance;
+use rsemu_core::machine::validate::{ClassSchema, PortDir, PropSchema};
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::space::{AccessConstraints, MemAttrs, MemOps, MemResult, Region, RegionRef};
+use rsemu_core::sync::{LockRank, Mutex};
+use rsemu_core::value::{Endian, Width};
+use rsemu_core::wire::{Level, WireSource};
+use rsemu_dev_storage::ata::bays::{self, Bay};
+use rsemu_dev_storage::ata::disk::AtaDisk;
+use rsemu_dev_storage::ata::{AtaDevice, Reg};
 
 /// The class name a machine description writes.
 pub const CLASS_NAME: &str = "pc.ide";
@@ -163,7 +163,7 @@ pub fn register_at(offset: u64) -> Reg {
 /// Where the adapter's interrupt cell sits in the ranked lock order.
 ///
 /// [`LockRank::LEAF`], so the wire can be driven with nothing else held — the
-/// re-entrancy contract every chip in [`crate::dev::pc`] follows.
+/// re-entrancy contract every chip in [`crate`] follows.
 const PIN_RANK: LockRank = LockRank::LEAF;
 
 // ---------------------------------------------------------------------------
@@ -460,8 +460,8 @@ impl Ide {
 
     /// The drive in one of the two positions, if there is one.
     #[must_use]
-    pub fn drive(&self, position: crate::dev::ata::Position) -> Option<Arc<AtaDisk>> {
-        let index = usize::from(position == crate::dev::ata::Position::Device1);
+    pub fn drive(&self, position: rsemu_dev_storage::ata::Position) -> Option<Arc<AtaDisk>> {
+        let index = usize::from(position == rsemu_dev_storage::ata::Position::Device1);
         self.channel.bays[index].drive()
     }
 
@@ -559,7 +559,7 @@ impl Instance for Ide {}
 /// # Errors
 ///
 /// [`Error::Config`] if something already claimed the name.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -568,7 +568,7 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// [`Error::Config`] if the class is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(Ide::new(props)?)))
 }
 

@@ -1,10 +1,13 @@
 //! The chips an IBM PC/AT-class machine is built from.
+
+#![cfg(feature = "dev-pc")]
+
 //!
 //! Everything here is a part somebody could buy: two 8259A interrupt
 //! controllers, an 8254 timer, an 8042 keyboard controller, an MC146818 RTC,
 //! two 8237A DMA controllers, a 6845-derived CRTC with a character generator in
 //! front of it, and a µPD765 floppy controller — plus two things that are not
-//! parts at all: [`ide`], which is address decode and a cable, because an IDE
+//! parts at all: [`ide`](https://docs.rs/rsemu-dev-pc/latest/rsemu_dev_pc/ide/), which is address decode and a cable, because an IDE
 //! drive's controller is on the drive, and [`debugcon`], which is a port a
 //! virtual machine answers so a firmware can find somewhere to put its log.
 //! None of it is PC-specific in itself —
@@ -60,19 +63,18 @@
 //!
 //! # Conventions every chip here follows
 //!
-//! * State behind one [`Mutex`](crate::core::sync::Mutex) at
-//!   [`LockRank::DEVICE`](crate::core::sync::LockRank::DEVICE); output pins at
-//!   [`LEAF`](crate::core::sync::LockRank::LEAF), so a line can be driven with
+//! * State behind one [`Mutex`](rsemu_core::sync::Mutex) at
+//!   [`LockRank::DEVICE`](rsemu_core::sync::LockRank::DEVICE); output pins at
+//!   [`LEAF`](rsemu_core::sync::LockRank::LEAF), so a line can be driven with
 //!   nothing else held. Never drive a wire with the state lock held — that is
 //!   the re-entrancy contract, and an 8259A whose `INT` output re-enters its
 //!   own port handler is exactly the case it exists for.
 //! * `MemAttrs::debug` suppresses every side effect. A debugger that reads the
 //!   8259A's IRR must not pop the 8042's output buffer or clear the RTC's
 //!   interrupt flags.
-//! * One [`DeviceClass`](crate::core::DeviceClass) per part, `save`/`load` for
+//! * One [`DeviceClass`](rsemu_core::DeviceClass) per part, `save`/`load` for
 //!   its architectural state, and a round-trip test beside it.
 
-#![cfg(feature = "dev-pc")]
 #![cfg_attr(not(feature = "std"), no_std)]
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
@@ -80,44 +82,6 @@ extern crate alloc;
 
 /// Package version of this crate, for recording the build alongside a snapshot.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
-
-// Path-preserving imports (rsemu docs/split/design.md §1.1). The code here
-// moved out of the rsemu monolith and still names `crate::core::…`,
-// `crate::dev::…` and so on; these resolve those paths to the crates that
-// hold them now. Transitional: the paths can be rewritten to the direct form
-// at leisure.
-#[allow(unused_imports)]
-use rsemu_bus as bus;
-#[allow(unused_imports)]
-use rsemu_core as core;
-#[allow(unused_imports)]
-use rsemu_core::host;
-#[allow(unused_imports)]
-use rsemu_core::machine;
-#[cfg(feature = "rsemu-fw-pcbios")]
-#[allow(unused_imports)]
-use rsemu_fw_pcbios as fw;
-#[allow(unused_imports)]
-pub(crate) mod cpu {
-    #[cfg(feature = "rsemu-cpu-x86")]
-    pub(crate) use rsemu_cpu_x86 as x86;
-}
-#[allow(unused_imports)]
-pub(crate) mod dev {
-    pub(crate) use crate as pc;
-    #[cfg(feature = "dev-q35")]
-    pub(crate) use crate::q35;
-    pub(crate) use rsemu_core::dev::*;
-    pub(crate) use rsemu_core::dt::fdt;
-    #[cfg(feature = "rsemu-dev-platform")]
-    pub(crate) use rsemu_dev_platform as platform;
-    #[cfg(feature = "rsemu-dev-platform")]
-    pub(crate) use rsemu_dev_platform::*;
-    pub(crate) use rsemu_dev_storage as storage;
-    pub(crate) use rsemu_dev_storage::*;
-    #[cfg(feature = "rsemu-dev-usb")]
-    pub(crate) use rsemu_dev_usb as usb;
-}
 
 #[cfg(feature = "dev-q35")]
 #[cfg_attr(docsrs, doc(cfg(feature = "dev-q35")))]
@@ -165,20 +129,20 @@ pub mod idepci;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use crate::core::error::Result;
-use crate::core::registry::Registry;
-use crate::core::space::MemOps;
-use crate::machine::realize::Bindings;
-use crate::machine::validate::ClassSchema;
+use rsemu_core::error::Result;
+use rsemu_core::machine::realize::Bindings;
+use rsemu_core::machine::validate::ClassSchema;
+use rsemu_core::registry::Registry;
+use rsemu_core::space::MemOps;
 
 /// A window of I/O space one chip decodes *inside* another chip's window.
 ///
 /// The contract behind
-/// [`ExportId::PORT_PASSTHROUGH`](crate::core::device::ExportId::PORT_PASSTHROUGH),
+/// [`ExportId::PORT_PASSTHROUGH`](rsemu_core::device::ExportId::PORT_PASSTHROUGH),
 /// and it exists because a PC's `0xcf8`-`0xcfb` is claimed by the north bridge
 /// for a Dword access and its `0xcf9` byte by the south bridge for a byte
 /// access — two chips, one address, told apart by the byte enables. An
-/// [`AddressSpace`](crate::core::space::AddressSpace) decodes by address alone,
+/// [`AddressSpace`](rsemu_core::space::AddressSpace) decodes by address alone,
 /// so the chip that needs all four bytes holds them and passes the rest on.
 ///
 /// The [`MemOps`] inside is addressed at the **same offsets as the outer
@@ -204,21 +168,21 @@ impl PortPassthrough {
 pub mod machines;
 
 /// Register the PC family: the PC/AT chips and the q35 chipset with a
-/// [`Catalog`](crate::machine::Catalog), under the family key `dev-pc`: its
+/// [`Catalog`](rsemu_core::machine::Catalog), under the family key `dev-pc`: its
 /// classes, bindings, schemas and snapshot migrations (`docs/split/design.md`
 /// §2.1). A second call is a no-op.
 ///
 /// # Errors
 ///
 /// If another family already claimed one of the classes or migration steps.
-pub fn register(c: &mut crate::machine::Catalog) -> crate::core::Result<()> {
+pub fn register(c: &mut rsemu_core::machine::Catalog) -> rsemu_core::Result<()> {
     c.versioned_family("dev-pc", crate::VERSION, |c| {
         c.add_classes(register_classes, bind, schemas())?;
         #[cfg(feature = "dev-q35")]
         c.add_classes(
-            crate::dev::q35::register,
-            crate::dev::q35::bind,
-            crate::dev::q35::schemas(),
+            crate::q35::register,
+            crate::q35::bind,
+            crate::q35::schemas(),
         )?;
         c.add_display_hook(display::HOOK);
         machines::register(c)?;
@@ -230,7 +194,7 @@ pub fn register(c: &mut crate::machine::Catalog) -> crate::core::Result<()> {
 ///
 /// # Errors
 ///
-/// [`Error::Config`](crate::core::Error::Config) if a name is already claimed.
+/// [`Error::Config`](rsemu_core::Error::Config) if a name is already claimed.
 pub fn register_classes(reg: &mut Registry) -> Result<()> {
     dma::register(reg)?;
     kbc::register(reg)?;
@@ -263,7 +227,7 @@ pub fn register_classes(reg: &mut Registry) -> Result<()> {
 ///
 /// # Errors
 ///
-/// [`Error::Config`](crate::core::Error::Config) if a name is bound twice.
+/// [`Error::Config`](rsemu_core::Error::Config) if a name is bound twice.
 pub fn bind(b: &mut Bindings) -> Result<()> {
     dma::bind(b)?;
     kbc::bind(b)?;
