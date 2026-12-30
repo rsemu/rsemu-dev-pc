@@ -2157,17 +2157,6 @@ pub struct Video {
     lfb: Option<RegionRef>,
 }
 
-/// The whole of a store, as bytes a chunk can carry.
-fn read_store(store: &RamStore) -> Result<alloc::vec::Vec<u8>> {
-    let len = usize::try_from(store.len())
-        .map_err(|_| Error::State(String::from("RAM larger than the host address space")))?;
-    let mut buf = alloc::vec![0u8; len];
-    store
-        .read_at(0, &mut buf)
-        .map_err(|e| Error::State(alloc::format!("cannot read the character buffer: {e}")))?;
-    Ok(buf)
-}
-
 impl Video {
     /// Validate `props` and build the device.
     ///
@@ -2521,8 +2510,14 @@ impl Device for Video {
         // every capture. On the VGA model this is all of video memory — the
         // four planes and whatever a linear mode reached — which is the same
         // argument at a larger size.
-        w.write_bytes(&read_store(&self.shared.vram)?)?;
-        Ok(())
+        let store = &self.shared.vram;
+        let len = usize::try_from(store.len())
+            .map_err(|_| Error::State(String::from("RAM larger than the host address space")))?;
+        w.write_bytes_with(len, |dst| {
+            store
+                .read_at(0, dst)
+                .map_err(|e| Error::State(alloc::format!("cannot read video memory: {e}")))
+        })
     }
 
     fn load(&self, r: &mut ChunkReader<'_>) -> Result<()> {

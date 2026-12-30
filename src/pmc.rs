@@ -922,9 +922,7 @@ impl Device for Pmc {
         // would resume into 256 KiB of zeroes.
         let len = usize::try_from(SHADOW_LEN)
             .map_err(|_| Error::State(String::from("shadow larger than this host")))?;
-        let mut bytes = alloc::vec![0u8; len];
-        self.regs.dram.read_at(0, &mut bytes)?;
-        w.write_bytes(&bytes)
+        w.write_bytes_with(len, |dst| Ok(self.regs.dram.read_at(0, dst)?))
     }
 
     fn load(&self, r: &mut ChunkReader<'_>) -> Result<()> {
